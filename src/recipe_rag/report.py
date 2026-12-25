@@ -11,7 +11,7 @@ import pandas as pd
 from . import config, labels, stats
 from .checks import FAILURE_TYPES, failure_types
 from .experiment import load_answers, load_questions
-from .retrieval import index, satisfies
+from .retrieval import index
 from .schema import ARM_LABELS, ARMS, Constraints
 
 # Fixed before the results were seen. rag_full came out of the error analysis, so it is exploratory.
@@ -36,9 +36,7 @@ def retrieval_metrics() -> dict:
     from ragas import SingleTurnSample
     from ragas.metrics import IDBasedContextPrecision, IDBasedContextRecall
 
-    idx = index()
-    recipes = [idx.recipe(i) for i in range(len(idx))]
-    relevant = {q["qid"]: [r.id for r in recipes if satisfies(r, Constraints(**q["gold"]))] for q in load_questions()}
+    relevant = {q["qid"]: index().matching(Constraints(**q["gold"])) for q in load_questions()}
     precision, recall = IDBasedContextPrecision(), IDBasedContextRecall()
     out: dict = {}
     model = load_answers()[0].model  # retrieval does not depend on the generator

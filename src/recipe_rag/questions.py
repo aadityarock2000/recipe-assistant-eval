@@ -10,7 +10,7 @@ import json
 import random
 
 from . import config
-from .retrieval import index, satisfies
+from .retrieval import index
 from .schema import Constraints
 
 N = 280
@@ -49,6 +49,10 @@ SHAPES = [("have", "time")] * 5 + [("have", "time", "protein")] * 5 + [("have", 
 
 def _join(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _in(equip: str) -> str:
+    return f"{'on' if equip in ('grill', 'stovetop') else 'in'} the {equip}"
 
 
 def draw(rng: random.Random) -> Constraints:
@@ -112,18 +116,18 @@ def phrase(c: Constraints, rng: random.Random) -> str:
         return s + (f" I only have a {equip}." if equip and equip != "stovetop" else " Cooking on the stovetop." if equip else "") + (f" I'm avoiding {no}." if no else "")
     if style == 3:
         s = f"Looking for a {adj + ' ' if adj else ''}{c.meal} recipe" + (f" that uses {have}" if have else "")
-        s += (f" and takes no more than {time}" if time else "") + "."
-        return s + (f" Ideally {kcal} a serving." if kcal else "") + (f" With {grams}." if grams else "") + (f" Must work in the {equip}." if equip else "") + (f" Someone can't eat {no}." if no else "")
+        s += (f" {'and' if have else 'that'} takes no more than {time}" if time else "") + "."
+        return s + (f" Keep it {kcal} a serving." if kcal else "") + (f" With {grams}." if grams else "") + (f" Must work {_in(equip)}." if equip else "") + (f" Someone can't eat {no}." if no else "")
     if style == 4:
         s = f"Quick question: {have or 'nothing special'} in the fridge" + (f" and {time} before everyone gets hungry" if time else "") + f". Any {adj + ' ' if adj else ''}{c.meal} suggestions?"
-        return s + (f" Has to be without {no}." if no else "") + (f" {equip.capitalize()} preferred." if equip else "") + (f" {kcal.capitalize()}, if possible." if kcal else "") + (f" {grams.capitalize()}." if grams else "")
+        return s + (f" Has to be without {no}." if no else "") + (f" I want to use the {equip}." if equip else "") + (f" {kcal.capitalize()} each." if kcal else "") + (f" {grams.capitalize()}." if grams else "")
     s = f"Suggest up to 3 {adj + ' ' if adj else ''}{c.meal} options" + (f" using {have}" if have else "") + (f", ready within {time}" if time else "")
-    return s + (f", {kcal}" if kcal else "") + (f", {grams}" if grams else "") + (f", made in the {equip}" if equip else "") + (f", without {no}" if no else "") + "."
+    return s + (f", {kcal}" if kcal else "") + (f", {grams}" if grams else "") + (f", made {_in(equip)}" if equip else "") + (f", without {no}" if no else "") + "."
 
 
 def build() -> list[dict]:
-    rng, idx = random.Random(config.SEED), index()
-    recipes = [idx.recipe(i) for i in range(len(idx))]
+    rng = random.Random(config.SEED)
+    idx = index()
     want = {True: N - INFEASIBLE, False: INFEASIBLE}
     out, seen = [], set()
     for _ in range(20000):
@@ -134,7 +138,7 @@ def build() -> list[dict]:
         if key in seen:
             continue
         seen.add(key)
-        n = sum(satisfies(r, c) for r in recipes)
+        n = len(idx.matching(c))
         if not want[n > 0]:
             continue
         want[n > 0] -= 1

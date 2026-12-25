@@ -1,13 +1,14 @@
 """Exact dense search over the recipe index, metadata filters, and a cross-encoder reranker."""
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cached_property, lru_cache
 
 import numpy as np
 import pandas as pd
 
 from . import config
-from .food_terms import diet_violations, has_ingredient, mentions_equipment, violations
+from .food_terms import SYNONYMS, diet_violations, has_ingredient, mentions_equipment, violations
+from .nutrition import tokens
 from .schema import Constraints, Recipe
 
 
@@ -68,6 +69,38 @@ class Index:
                  for k, v in row.items()}
         return Recipe(**clean)
 
+    def all(self) -> list[Recipe]:
+        rows = self.frame.astype(object).where(self.frame.notna(), None).to_dict("records")
+        return [Recipe(**{**r, "ingredients": list(r["ingredients"])}) for r in rows]
+
+    @cached_property
+    def _recipes(self) -> list[Recipe]:
+        return self.all()
+
+    @cached_property
+    def _text(self) -> list[str]:
+        return ["\n".join(x).lower() for x in self.frame["ingredients"]]
+
+    @lru_cache(maxsize=500)  # noqa: B019  one index lives for the whole process
+    def _with_food(self, food: str) -> np.ndarray:
+        """Rows using a food. A cheap substring test on word stems first, then the real rule."""
+        names = [tokens(n)[-1] for n in [food, *SYNONYMS.get(" ".join(tokens(food)), [])]]
+        stems = [n[:-1] if len(n) > 3 else n for n in names]
+        return np.array([any(s in t for s in stems) and has_ingredient(r.ingredients, food)
+                         for t, r in zip(self._text, self._recipes, strict=True)])
+
+    def matching(self, c: Constraints) -> list[str]:
+        """Ids of every recipe that strictly satisfies the constraints."""
+        keep = np.ones(len(self), bool)
+        for column, limit in (("total_minutes", c.max_minutes), ("kcal", c.max_calories)):
+            if limit:
+                keep &= self.frame[column].to_numpy(float) <= limit
+        if c.min_protein_g:
+            keep &= self.frame["protein_g"].to_numpy(float) >= c.min_protein_g
+        for food in c.have:
+            keep &= self._with_food(food)
+        return [self._recipes[i].id for i in np.flatnonzero(keep) if satisfies(self._recipes[i], c)]
+
     def get(self, recipe_id: str) -> Recipe | None:
         i = self.position.get(recipe_id)
         return None if i is None else self.recipe(i)
@@ -104,13 +137,17 @@ class Index:
         return list(found.values())
 
 
-def rerank(query: str, recipes: list[Recipe], k: int) -> list[Recipe]:
+def rerank(query: str, recipes: list[Recipe], k: int, constraints: Constraints | None = None) -> list[Recipe]:
+    """Best k by cross-encoder. With constraints, recipes meeting all of them stay ahead of near misses."""
     if not recipes:
         return []
     from .corpus import doc_text
 
     scores = list(_reranker().rerank(query, [doc_text(r)[:1200] for r in recipes]))
-    return [recipes[i] for i in np.argsort(-np.asarray(scores), kind="stable")[:k]]
+    ranked = [recipes[i] for i in np.argsort(-np.asarray(scores), kind="stable")]
+    if constraints:
+        ranked.sort(key=lambda r: not satisfies(r, constraints))
+    return ranked[:k]
 
 
 @lru_cache(maxsize=1)

@@ -65,7 +65,7 @@ def llm_problem() -> str | None:
 
 
 def retrieve(question: str, constraints: Constraints, k: int = K) -> list[Recipe]:
-    return rerank(question, index().search(question, max(CANDIDATES, k), constraints), k)
+    return rerank(question, index().search(question, max(CANDIDATES, k), constraints), k, constraints)
 
 
 def as_option(r: Recipe) -> Option:

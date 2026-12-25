@@ -12,8 +12,9 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import config
-from .food_terms import EQUIPMENT, GROUPS
+from .food_terms import EQUIPMENT, GROUPS, SYNONYMS
 from .llm import complete
+from .nutrition import ALIASES, tokens
 from .retrieval import index, rerank
 from .schema import Answer, Arm, Constraints, Recipe, RunRecord
 from .units import parse_human_minutes
@@ -50,6 +51,34 @@ class State(TypedDict, total=False):
     use_cache: bool
 
 
+# Foods people name that the USDA alias table lacks, plus the group names used for exclusions.
+_FOODS = {tuple(tokens(x)): x for x in [
+    *ALIASES, *GROUPS, *SYNONYMS, "asparagus", "beans", "beet", "berries", "brussels sprout", "coconut", "cod", "crab", "duck", "fish",
+    "green bean", "kimchi", "lamb", "leek", "lettuce", "mango", "nuts", "okra", "olive", "orzo", "pear", "pineapple", "pumpkin",
+    "raspberry", "sesame", "soy", "squash", "steak", "turkey", "veal"]}
+_NEGATION = re.compile(r"\b(no|not|without|avoid(?:ing)?|allergic to|allergy to|can't (?:eat|have)|cannot (?:eat|have)|don't (?:eat|like|want)|"
+                       r"free of|skip(?: the)?|hold the|minus)\b")
+
+
+def find_foods(q: str) -> tuple[list[str], list[str]]:
+    """(foods to use, foods to avoid). Scans for known food names; a negation covers the rest of its clause."""
+    have, avoid = [], []
+    q = re.sub(r"\bno (?:more|longer|less) than\b|\bno meat\b", " ", q)
+    for clause in re.split(r"[.;!?]|,(?=\s*(?:under|ready|made)\b)|,(?=[^,]*\b(?:i have|i've|with|using)\b)|\bbut\b|\bi have\b", q):
+        m = _NEGATION.search(clause)
+        for text, out in ((clause[:m.start()] if m else clause, have), (clause[m.end():] if m else "", avoid)):
+            ts, i = tokens(text), 0
+            while i < len(ts):
+                n = next((n for n in range(4, 0, -1) if tuple(ts[i:i + n]) in _FOODS and i + n <= len(ts)), 0)
+                if n:
+                    food = _FOODS[tuple(ts[i:i + n])]
+                    free = ts[i + n:i + n + 1] == ["free"]  # "gluten-free", "dairy free"
+                    (avoid if free else out).append(food)
+                i += max(n, 1)
+    avoid = list(dict.fromkeys(avoid))
+    return [x for x in dict.fromkeys(have) if x not in avoid and x not in ("nuts", "dairy", "gluten", "shellfish")][:8], avoid[:8]
+
+
 def parse_constraints(question: str) -> Constraints:
     """Rules, not an LLM: free, instant and testable. Only the full arm and the app use it."""
     q = question.lower()
@@ -70,19 +99,7 @@ def parse_constraints(question: str) -> Constraints:
         if re.search(rf"\b{re.escape(name)}\b", q) and not re.search(rf"(no|without an?|don't have an?) {re.escape(name)}", q):
             c.equipment = name
             break
-    stop = r"(?=[.,;!?]|\band i\b|\bplease\b|\bin\b|\bfor\b|\bunder\b|\bwith\b|\bi have\b|\bi've\b|$)"
-    if m := re.search(rf"\b(?:no|without|avoid|allergic to|can't eat|free of)\s+([a-z ,]+?){stop}", q):
-        c.exclude = [x for x in re.split(r",|\band\b|\bor\b", m[1].strip()) if x.strip()]
-        c.exclude = [x.strip() for x in c.exclude if x.strip() not in ("meat", "oven", "more")]
-    for g in GROUPS:
-        if re.search(rf"\b{g.rstrip('s')}s?[- ]free\b", q) and g not in c.exclude:
-            c.exclude.append(g)
-    if m := re.search(r"(?:i have|i've got|have some|use up|using up|using|made with|made from|that uses?|leftover|on hand:)\s+"
-                      r"(?:some |my |the |leftover )?([a-z ,&]+?)(?=[.;!?]|\bto use\b|\bin (?:the|my)\b|\bthat\b|\bunder\b|\bin \d|"
-                      r"\bwithout\b|\bno\b|\bbut\b|\bfor\b|\bi \b|$)", q):
-        items = [re.sub(r"^(some|a|an|the|my|few|lots of|leftover)\s+", "", x.strip()) for x in re.split(r",|\band\b|&", m[1])]
-        bad = re.compile(r"minute|hour|air fryer|cooker|oven|grill|blender|microwave|stovetop|people|time")
-        c.have = [x for x in items if x and not bad.search(x) and len(x.split()) <= 3][:5]
+    c.have, c.exclude = find_foods(q)
     return c
 
 
@@ -97,7 +114,7 @@ def _retrieve(s: State) -> State:
 
 
 def _rerank(s: State) -> State:
-    return {"recipes": rerank(s["question"], s["recipes"], K)}
+    return {"recipes": rerank(s["question"], s["recipes"], K, s["constraints"] if s["arm"] == "rag_full" else None)}
 
 
 def _nutrition(s: State) -> State:

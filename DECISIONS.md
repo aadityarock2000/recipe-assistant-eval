@@ -20,7 +20,7 @@ The CC BY grant covers the database as its maintainers published it. The app lin
 
 **Filter.** A recipe stays only if it has a time, a serving count, named ingredients, and at least 80% of its ingredient lines resolve to
 grams of a USDA food. Without those fields an answer cannot be checked. This drops many Tasty Kitchen records whose ingredient names were
-lost in the original scrape ("4 4", "2 cups"). It also biases the index toward well-structured recipes.
+lost in the original scrape ("4 4", "2 cups"). 36,259 recipes remain, 559 of them from Wikibooks. It also biases the index toward well-structured recipes.
 
 ## 2. USDA lookup: a local SR Legacy table, not the API
 
@@ -36,6 +36,9 @@ lost in the original scrape ("4 4", "2 cups"). It also biases the index toward w
 ## 3. Test set: 280 questions, gold first
 
 **Choice.** Constraints are drawn first and the wording is generated from them in six styles, so labels are right by construction.
+The rule-based parser was finished after I had seen this wording, and it recovers every gold constraint. Real users will phrase things it
+misses, so the filtered setup is measured with a small advantage.
+
 240 questions have at least one strictly matching recipe. 40 have none, to test honesty.
 
 **Alternative.** Real user queries would be better, but there are no users yet. Synthetic wording is cleaner than real wording, so

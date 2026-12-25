@@ -1,0 +1,14 @@
+{
+  "index_version": "306d2460dc6e",
+  "built_at": "2026-12-25T07:58:38+00:00",
+  "revisions": {
+    "openrecipes": "f4f4f9569cacd325b978aee301a4db3dd2d623b0",
+    "wikibooks": "49fb73ea07d2a1380c15197db5589934937457ed"
+  },
+  "recipes": 36259,
+  "by_license": {
+    "CC BY 3.0": 35700,
+    "CC BY-SA 4.0": 559
+  },
+  "embed_model": "BAAI/bge-small-en-v1.5"
+}

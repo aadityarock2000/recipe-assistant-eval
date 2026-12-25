@@ -70,3 +70,15 @@ def test_question_time(question, minutes):
 
 def test_question_negated_diet():
     assert parse_constraints("dinner, not vegetarian").diet is None
+
+
+@pytest.mark.parametrize(("question", "have", "exclude"), [
+    ("something with leftover rice but no dairy or nuts", ["rice"], ["dairy", "nuts"]),
+    ("My kid is allergic to shellfish, dinner with cod", ["cod"], ["shellfish"]),
+    ("gluten-free snack with peanut butter", ["peanut butter"], ["gluten"]),
+    ("lunch, no garlic, I have lentils", ["lentil"], ["garlic"]),
+    ("chicken dinner in no more than 20 minutes", ["chicken"], []),
+])
+def test_question_foods(question, have, exclude):
+    c = parse_constraints(question)
+    assert (c.have, c.exclude) == (have, exclude)

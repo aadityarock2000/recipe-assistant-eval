@@ -57,15 +57,20 @@ def run(models: list[str], arms: tuple[str, ...], limit: int | None, workers: in
         rec.index_version = version
         return rec
 
+    order = {q["qid"]: i for i, q in enumerate(load_questions())}
+
+    def save() -> None:
+        rows = sorted(done.values(), key=lambda r: (r.model, ARMS.index(r.arm), order.get(r.qid, 0)))
+        out.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+
     out.parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(workers) as pool:
         for i, rec in enumerate(pool.map(one, jobs), 1):
             done[(rec.qid, rec.arm, rec.model)] = rec
-            if i % 50 == 0:
+            if i % 10 == 0:
+                save()
                 print(f"{i}/{len(jobs)}", flush=True)
-    order = {q["qid"]: i for i, q in enumerate(load_questions())}
-    rows = sorted(done.values(), key=lambda r: (r.model, ARMS.index(r.arm), order.get(r.qid, 0)))
-    out.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+    save()
 
 
 def rescore(answers: Path = config.ANSWERS, out: Path = config.SCORES) -> pd.DataFrame:
