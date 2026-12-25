@@ -13,7 +13,7 @@ env:
   LLM_BASE_URL: http://127.0.0.1:8080/v1
   LLM_API_KEY: local
   LLM_TIMEOUT: "900"
-  LLM_EXTRA_BODY: '{"chat_template_kwargs": {"enable_thinking": false}, "max_tokens": 1800}'
+  LLM_EXTRA_BODY: '{"chat_template_kwargs": {"enable_thinking": false}, "max_tokens": 2200}'
 jobs:
   plan:
     runs-on: ubuntu-latest

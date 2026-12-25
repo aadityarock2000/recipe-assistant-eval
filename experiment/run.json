@@ -3,6 +3,6 @@
   "models": ["qwen3-1.7b", "qwen3-4b"],
   "judge": "qwen3-8b",
   "stages": ["answers", "judge"],
-  "shards": 2,
-  "limit": 4
+  "shards": 40,
+  "limit": 280
 }
