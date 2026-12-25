@@ -124,7 +124,7 @@ person does. The setup is hidden from labelers.
 
 **Choice.** Qwen3 1.7B and 4B write answers, Qwen3 8B judges. All are Apache-2.0, pinned by file revision and served by llama.cpp.
 
-**Why.** No key, no bill, exact reproducibility, and a live eval on every pull request, including forks. The client speaks the OpenAI protocol,
+**Why.** No key, no bill, exact reproducibility, and a live eval on every change, including pull requests from forks. The client speaks the OpenAI protocol,
 so a hosted model needs three environment variables and a price entry.
 
 **Cost.** Small models make more mistakes than large hosted ones, so absolute pass rates do not carry over. The size of the retrieval benefit
@@ -169,14 +169,18 @@ Git as the source of truth, so the README can be rebuilt without a tracking serv
 
 ## 16. Refreshing the index
 
-A weekly job compares upstream revisions and does nothing if they match. If one changed, it rebuilds the index and opens a pull request.
-It never pushes to `main`: a new index can change results, so someone should look first. Both sources change rarely, and Open Recipes
-is effectively finished. Reading Wikibooks directly would give more frequent updates and is the natural next step.
+A weekly job compares upstream revisions and does nothing if they match. If one changed, it rebuilds the index and runs the offline gate. Only an
+index that passes is committed to `main`. If published numbers or retrieval quality move, the job fails and the old index stays, because a new
+index can change results and someone should look first. Both sources change rarely, and Open Recipes is effectively finished.
+Reading Wikibooks directly would give more frequent updates and is the natural next step.
 
 ## 17. Hosting
 
 Streamlit Community Cloud: free, deploys from GitHub, wakes on visit. The public app has no language model behind it by default. It shows filtered
-and reranked recipes live, plus every saved answer from the study. Adding a hosted key turns on written answers, with limits per session and per day.
+and reranked recipes live, plus every saved answer from the study. Adding a hosted key turns on written answers, with three limits: 10 answers per visit,
+100 per day across all visitors (`DAILY_LLM_CALLS`), and a token limit per answer. When a limit is hit, the app shows matching recipes and a
+saved study answer to a similar question. If the counter cannot be read, no call is made. The counter lives on the host's disk and is lost if the
+host is rebuilt, so the provider's own spending limit should be set too.
 
 ## Weak points to know before an interview
 

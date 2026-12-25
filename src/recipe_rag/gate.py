@@ -70,8 +70,12 @@ def live() -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=["offline", "live"])
+    mode = ap.parse_args().mode
     config.CACHE.mkdir(exist_ok=True)
-    problems = offline() if ap.parse_args().mode == "offline" else live()
+    if not (config.RESULTS / "summary.json").exists():
+        print("No saved results yet, so there is nothing to compare with. Run the experiment first.")
+        return
+    problems = offline() if mode == "offline" else live()
     for p in problems:
         print("FAIL:", p)
     raise SystemExit(bool(problems))

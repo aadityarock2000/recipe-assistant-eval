@@ -9,6 +9,8 @@ if st.secrets.load_if_toml_exists():
         if isinstance(value, str | int | float):
             os.environ.setdefault(name, str(value))
 
+os.environ.setdefault("LLM_ATTEMPTS", "2")  # each retry can cost money, and visitors should not wait
+
 st.set_page_config(page_title="Recipe assistant, measured", layout="wide")
 pages = [
     st.Page("views/try_it.py", title="Try it", default=True),

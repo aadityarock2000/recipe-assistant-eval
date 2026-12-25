@@ -3,15 +3,20 @@ from __future__ import annotations
 
 import math
 import os
-import threading
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
 
 from recipe_rag import config
 from recipe_rag.checks import score, source_recipe
 from recipe_rag.food_terms import mentions_equipment
 from recipe_rag.llm import PRICES
 from recipe_rag.pipeline import CANDIDATES, K
-from recipe_rag.retrieval import index, rerank
+from recipe_rag.retrieval import embed_documents, index, rerank
 from recipe_rag.schema import Answer, Constraints, Option, Recipe, RunRecord
 
 MAX_QUESTION = 300
@@ -35,22 +40,45 @@ LICENSE_URLS = {
 
 
 class DailyCap:
-    """Process-wide limit on paid calls. Resets at midnight UTC and on restart."""
+    """Hard daily limit on paid calls, shared by the app and the API through a small file.
 
-    def __init__(self, limit: int | None = None):
-        self.limit = int(os.environ.get("DAILY_LLM_CALLS", "200")) if limit is None else limit
-        self._lock = threading.Lock()
-        self._day, self._used = "", 0
+    The file survives a process restart, not a rebuilt host, so the provider's own spending limit is the last line.
+    """
+
+    def __init__(self, limit: int | None = None, path: Path | None = None):
+        self.limit = int(os.environ.get("DAILY_LLM_CALLS", "100")) if limit is None else limit
+        self.path = path or config.CACHE / "daily_llm_calls.db"
 
     def take(self) -> bool:
+        """Reserve one call before it is made. If the count cannot be read or written, no call is allowed."""
         today = datetime.now(UTC).date().isoformat()
-        with self._lock:
-            if today != self._day:
-                self._day, self._used = today, 0
-            if self._used >= self.limit:
-                return False
-            self._used += 1
-            return True
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with closing(sqlite3.connect(self.path, timeout=5)) as db, db:
+                db.execute("CREATE TABLE IF NOT EXISTS calls (day TEXT PRIMARY KEY, n INTEGER NOT NULL)")
+                db.execute("INSERT OR IGNORE INTO calls VALUES (?, 0)", (today,))
+                return db.execute("UPDATE calls SET n = n + 1 WHERE day = ? AND n < ?", (today, self.limit)).rowcount == 1
+        except (sqlite3.Error, OSError):
+            return False
+
+
+@lru_cache(maxsize=1)
+def _saved() -> tuple[list[RunRecord], np.ndarray]:
+    """Answers the full setup gave in the study, with their question vectors. Empty before the first run."""
+    if not config.ANSWERS.exists():
+        return [], np.zeros((0, 384))
+    rows = (RunRecord.model_validate_json(x) for x in config.ANSWERS.read_text().splitlines() if x.strip())
+    best = {r.qid: r for r in rows if r.arm == "rag_full" and r.answer and r.answer.options}
+    recs = list(best.values())  # models are saved in name order, so the last one per question wins
+    return recs, embed_documents([r.question for r in recs]) if recs else np.zeros((0, 384))
+
+
+def saved_example(question: str) -> RunRecord | None:
+    """The saved answer to the most similar study question. Costs nothing."""
+    recs, vectors = _saved()
+    if not recs:
+        return None
+    return recs[int(np.argmax(vectors.astype(np.float32) @ embed_documents([question])[0].astype(np.float32)))]
 
 
 def llm_problem() -> str | None:

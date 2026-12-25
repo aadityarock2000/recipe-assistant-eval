@@ -18,8 +18,8 @@ from . import config
 _PRICES = json.loads((config.ROOT / "prices.json").read_text())
 PRICES = {**_PRICES["usd_per_million_tokens"], **_PRICES["self_hosted_usd_per_hour"]}
 
-# Provider-specific switches, for example turning off Qwen3 "thinking" on llama-server.
-EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY", "{}"))
+# Provider-specific switches, for example turning off Qwen3 "thinking" on llama-server. The default bounds the cost of one call.
+EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY", '{"max_tokens": 2200}'))
 
 
 class LLMUnavailable(RuntimeError):

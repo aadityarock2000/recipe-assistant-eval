@@ -10,6 +10,7 @@ from shared import (
     option_checks,
     recipe_checks,
     retrieve,
+    saved_example,
     score_record,
     source_of,
 )
@@ -56,19 +57,19 @@ def foods(text: str) -> list[str]:
 def written_answer(question: str, arm: str, constraints: Constraints):
     """(record, None) on success, or (None, reason) when the page should fall back to retrieval."""
     if llm_problem():
-        return None, "This site has no language model set up, so you see matching recipes without a written answer."
+        return None, "This site has no language model set up, so you see matching recipes and a saved example answer."
     if st.session_state.get("llm_calls", 0) >= SESSION_LIMIT:
-        return None, f"You have used the {SESSION_LIMIT} written answers allowed per visit. Matching recipes are still free to browse."
+        return None, f"You have used the {SESSION_LIMIT} written answers allowed per visit. Here are matching recipes and a saved example."
     if not daily_cap().take():
-        return None, "The site has reached its daily limit for written answers. It resets at midnight UTC."
+        return None, "The site has reached its daily limit for written answers. It resets at midnight UTC. Here are matching recipes and a saved example."
     st.session_state.llm_calls = st.session_state.get("llm_calls", 0) + 1
     try:
         rec = answer(question, arm, constraints=constraints)
     except Exception:
         logging.exception("answer failed")
-        return None, "The language model did not respond. Here are the matching recipes instead."
+        return None, "The language model did not respond. Here are matching recipes and a saved example instead."
     if rec.answer is None:
-        return None, "The language model's reply could not be read. Here are the matching recipes instead."
+        return None, "The language model's reply could not be read. Here are matching recipes and a saved example instead."
     return rec, None
 
 
@@ -83,6 +84,13 @@ def show_result(r: dict) -> None:
             st.warning("No recipe fits. Time, diet and excluded ingredients are never relaxed, so try loosening one of those.")
         for recipe in r["recipes"]:
             show_option(as_option(recipe), recipe, recipe_checks(recipe, constraints))
+        if saved := saved_example(r["question"]):
+            st.subheader("Example of a written answer")
+            st.caption(f"Saved from the study, for a similar question: \"{esc(saved.question)}\" It may break limits you set. Model: {saved.model}.")
+            if saved.answer.caveat:
+                st.warning(f"What it could not satisfy: {esc(saved.answer.caveat)}")
+            for option in saved.answer.options:
+                show_option(option, source_of(option))
         return
     st.caption(f"{ARM_LABELS[rec.arm]}. Model: {rec.model}. Cost: ${rec.cost_usd:.4f}. Time: {rec.latency_s:.1f} s.")
     if rec.answer.options:

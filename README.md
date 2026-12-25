@@ -60,7 +60,7 @@ python -m recipe_rag.experiment mlflow && mlflow ui --backend-store-uri sqlite:/
 ```
 
 Written answers need any OpenAI-compatible endpoint: set `LLM_BASE_URL`, `LLM_API_KEY` and `GEN_MODEL`, and add the model to `prices.json`.
-The study used llama.cpp; `scripts/serve.sh` starts it. Editing `experiment/run.json` on a branch runs the whole study on GitHub's runners.
+The study used llama.cpp; `scripts/serve.sh` starts it. Editing `experiment/run.json` and pushing it runs the whole study on GitHub's runners.
 
 ### Label answers
 

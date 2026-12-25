@@ -80,7 +80,8 @@ def test_limits_fall_back_to_retrieval(study, key, monkeypatch):  # noqa: F811
     monkeypatch.setenv("DAILY_LLM_CALLS", "1")
     at = search(page("try_it"))
     assert "Uses both" in text(at)
-    assert "daily limit" in text(search(at))
+    out = text(search(at))
+    assert "daily limit" in out and "Saved from the study" in out
     at.session_state["llm_calls"] = 10
     assert "allowed per visit" in text(search(at))
 

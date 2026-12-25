@@ -32,6 +32,9 @@ class FakeEmbedder:
     def query_embed(self, texts):
         return [np.eye(384)[0] for _ in texts]
 
+    def embed(self, texts, batch_size=64):
+        return self.query_embed(texts)
+
 
 class FakeReranker:
     def rerank(self, query, docs):
@@ -132,11 +135,12 @@ def key(monkeypatch):
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     from api import main
-    from app.shared import DailyCap
+    from app import shared
 
-    monkeypatch.setattr(main, "cap", DailyCap(limit=2))
+    shared._saved.cache_clear()
+    monkeypatch.setattr(main, "cap", shared.DailyCap(limit=2, path=tmp_path / "calls.db"))
     return TestClient(main.app)
 
 
@@ -172,7 +176,18 @@ def test_ask_scores_the_answer_and_stops_at_the_cap(study, key, client):
     assert body["sources"][0]["url"] == "https://example.com/1"
     late = client.post("/ask", json={"question": QUESTION, "arm": "rag", "constraints": {"max_minutes": 10}}).json()
     assert late["checks"]["time"] is False and late["checks"]["have"] is None
-    assert client.post("/ask", json={"question": QUESTION}).status_code == 429
+    capped = client.post("/ask", json={"question": QUESTION})
+    assert capped.status_code == 429
+    assert capped.json()["detail"]["saved_example"]["answer"]["options"]
+
+
+def test_cap_survives_a_restart_and_fails_closed(tmp_path):
+    from app.shared import DailyCap
+
+    path = tmp_path / "calls.db"
+    assert [DailyCap(2, path).take() for _ in range(4)] == [True, True, False, False]
+    path.write_bytes(b"not a database, and long enough to be rejected as one" * 40)
+    assert DailyCap(2, path).take() is False
 
 
 def test_ask_rejects_bad_input_and_hides_provider_errors(study, key, client, monkeypatch):

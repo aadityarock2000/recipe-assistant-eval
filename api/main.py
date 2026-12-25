@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from app.shared import MAX_QUESTION, DailyCap, llm_problem, retrieve, score_record, source_of
+os.environ.setdefault("LLM_ATTEMPTS", "2")  # read when recipe_rag.config is imported below
+
+from app.shared import MAX_QUESTION, DailyCap, llm_problem, retrieve, saved_example, score_record, source_of
 from recipe_rag import config
 from recipe_rag.food_terms import EQUIPMENT
 from recipe_rag.pipeline import answer, parse_constraints
@@ -77,7 +80,9 @@ def ask(body: AskRequest) -> AskResponse:
         raise HTTPException(503, f"Written answers are off: {problem} GET /recipes/search works without a model.")
     require_index()
     if not cap.take():
-        raise HTTPException(429, "Daily limit for written answers reached. It resets at midnight UTC.")
+        saved = saved_example(body.question)
+        raise HTTPException(429, {"message": "Daily limit for written answers reached. It resets at midnight UTC.",
+                                  "saved_example": saved.model_dump() if saved else None})
     given = Constraints(**body.constraints.model_dump()) if body.constraints else None
     try:
         rec = answer(body.question, body.arm, constraints=given)
