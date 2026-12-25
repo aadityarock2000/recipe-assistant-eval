@@ -5,11 +5,20 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass
 from functools import lru_cache
 
-from openai import APIConnectionError, APIStatusError, BadRequestError, OpenAI, RateLimitError
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    AuthenticationError,
+    BadRequestError,
+    OpenAI,
+    PermissionDeniedError,
+    RateLimitError,
+)
 from pydantic import BaseModel, ValidationError
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_random_exponential
 
@@ -49,7 +58,7 @@ def cost(model: str, input_tokens: int, output_tokens: int, latency_s: float) ->
 @lru_cache(maxsize=1)
 def _client() -> OpenAI:
     if not config.llm_api_key():
-        raise LLMUnavailable("Set LLM_API_KEY (see README, 'Run it yourself').")
+        raise LLMUnavailable("Set GEMINI_API_KEY (see README, 'Run it yourself').")
     return OpenAI(base_url=config.LLM_BASE_URL, api_key=config.llm_api_key(), timeout=config.LLM_TIMEOUT, max_retries=0)
 
 
@@ -57,9 +66,26 @@ def _transient(e: BaseException) -> bool:
     return isinstance(e, RateLimitError | APIConnectionError) or (isinstance(e, APIStatusError) and e.status_code >= 500)
 
 
+_pace_lock = threading.Lock()
+_next_call = 0.0
+
+
+def _pace() -> None:
+    """Spread calls evenly to stay under a per-minute quota."""
+    global _next_call
+    if not config.LLM_CALLS_PER_MINUTE:
+        return
+    with _pace_lock:
+        wait = _next_call - time.monotonic()
+        _next_call = max(time.monotonic(), _next_call) + 60 / config.LLM_CALLS_PER_MINUTE
+    if wait > 0:
+        time.sleep(wait)
+
+
 @retry(retry=retry_if_exception(_transient), wait=wait_random_exponential(min=1, max=60),
        stop=stop_after_attempt(config.LLM_ATTEMPTS), reraise=True)
 def _call(model: str, messages: list[dict], schema: dict, name: str):
+    _pace()
     start = time.perf_counter()
     try:
         r = _client().chat.completions.create(
@@ -99,7 +125,10 @@ def complete[T: BaseModel](model: str, system: str, user: str, kind: type[T], us
     if use_cache and path.exists():
         hit = json.loads(path.read_text())
     else:
-        r, latency = _call(model, messages, schema, kind.__name__)
+        try:
+            r, latency = _call(model, messages, schema, kind.__name__)
+        except (RateLimitError, AuthenticationError, PermissionDeniedError) as e:
+            raise LLMUnavailable(f"{type(e).__name__}: {e}"[:300]) from e
         hit = {"text": r.choices[0].message.content or "", "in": r.usage.prompt_tokens,
                "out": r.usage.completion_tokens, "latency": latency}
         if use_cache:

@@ -84,7 +84,7 @@ def saved_example(question: str) -> RunRecord | None:
 def llm_problem() -> str | None:
     """Why written answers are off, or None if they can run."""
     if not config.llm_api_key():
-        return "LLM_API_KEY is not set."
+        return "GEMINI_API_KEY is not set."
     if not config.GEN_MODEL:
         return "GEN_MODEL is not set."
     if config.GEN_MODEL not in PRICES:  # llm.cost raises, but only after the call has been paid for

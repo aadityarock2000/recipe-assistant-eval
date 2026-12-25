@@ -110,7 +110,7 @@ def empty(tmp_path, monkeypatch, foods):
     """No data and no key."""
     use_root(monkeypatch, tmp_path)
     fake_models(monkeypatch, foods)
-    for name in ("LLM_API_KEY", "OPENAI_API_KEY", "LABELING", "DAILY_LLM_CALLS"):
+    for name in ("LLM_API_KEY", "GEMINI_API_KEY", "LABELING", "DAILY_LLM_CALLS"):
         monkeypatch.delenv(name, raising=False)
     retrieval.index.cache_clear()
     nutrition.food_table.cache_clear()
@@ -164,7 +164,7 @@ def test_search_rejects_bad_input(study, client, params):
 
 def test_ask_without_key(study, client):
     r = client.post("/ask", json={"question": QUESTION})
-    assert r.status_code == 503 and "LLM_API_KEY" in r.json()["detail"]
+    assert r.status_code == 503 and "GEMINI_API_KEY" in r.json()["detail"]
 
 
 def test_ask_scores_the_answer_and_stops_at_the_cap(study, key, client):

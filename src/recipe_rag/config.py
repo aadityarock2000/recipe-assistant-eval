@@ -23,12 +23,13 @@ SCORES = RESULTS / "scores.parquet"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 
-# Any OpenAI-compatible endpoint works; see DECISIONS.md, "LLM provider".
-LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1")
+# Gemini by default, through its OpenAI-compatible endpoint. Any other compatible endpoint works too.
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 GEN_MODEL = os.environ.get("GEN_MODEL", "")
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "")
 
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "90"))
+LLM_CALLS_PER_MINUTE = float(os.environ.get("LLM_CALLS_PER_MINUTE", "0"))  # 0 means no pacing
 LLM_ATTEMPTS = int(os.environ.get("LLM_ATTEMPTS", "8"))  # lower it for the public app: visitors should not wait
 
 SEED = 20261227
@@ -41,4 +42,4 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 
 def llm_api_key() -> str:
-    return os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
+    return os.environ.get("GEMINI_API_KEY") or os.environ.get("LLM_API_KEY") or ""

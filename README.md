@@ -59,7 +59,8 @@ python -m recipe_rag.report               # rebuild the tables above
 python -m recipe_rag.experiment mlflow && mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-Written answers need any OpenAI-compatible endpoint: set `LLM_BASE_URL`, `LLM_API_KEY` and `GEN_MODEL`, and add the model to `prices.json`.
+Written answers use the Gemini API: set `GEMINI_API_KEY` and `GEN_MODEL`. Any other OpenAI-compatible endpoint works through `LLM_BASE_URL`
+and `LLM_API_KEY`. The model needs an entry in `prices.json`.
 The study used llama.cpp; `scripts/serve.sh` starts it. Editing `experiment/run.json` and pushing it runs the whole study on GitHub's runners.
 
 ### Label answers

@@ -120,18 +120,24 @@ labeling sample is balanced across setups.
 **Second labeler.** 50 items, chosen at random. Human kappa is the ceiling: a judge cannot be expected to agree with me more than another
 person does. The setup is hidden from labelers.
 
-## 10. Models: open weights on free CI runners
+## 10. Models: Gemini on the free tier, plus open weights on CI runners
 
-**Choice.** Qwen3 1.7B and 4B write answers, Qwen3 8B judges. All are Apache-2.0, pinned by file revision and served by llama.cpp.
+**Choice.** Gemini is the default for written answers, in the study and in the app. Qwen3 1.7B and 4B answer the same questions as low-cost
+points on the curve. Qwen3 8B judges. The Qwen models are Apache-2.0, pinned by file revision and served by llama.cpp.
 
-**Why.** No key, no bill, exact reproducibility, and a live eval on every change, including pull requests from forks. The client speaks the OpenAI protocol,
-so a hosted model needs three environment variables and a price entry.
+**Why Gemini.** Its free tier costs nothing, and it speaks the OpenAI protocol, so changing provider needs only settings. The key is read from
+`GEMINI_API_KEY` and never stored in the repository.
 
-**Cost.** Small models make more mistakes than large hosted ones, so absolute pass rates do not carry over. The size of the retrieval benefit
-may not either: larger models know more and follow instructions better. A judge from the same family as the generators may share their blind
-spots. That is another reason to correct it with human labels.
+**Costs of the free tier.** Daily quotas are small, so the run is spread over several days and resumes where it stopped. A quota error
+stops the run. It is never recorded as a failed answer, which would bias the comparison.
 
-**Cost metric.** Self-hosted cost is machine time multiplied by a list price for a similar 4-core server, assuming the machine is always
+**Why a local judge.** It uses no quota, and a judge from a different model family is less likely to share the writer's blind spots. It does share
+a family with the two Qwen writers, so their judged scores need the human-label correction most.
+
+**Why keep the open models.** They are exactly reproducible, and they allow a live eval on every change without a key, including pull requests
+from forks. They make more mistakes than large models, so their absolute pass rates do not carry over.
+
+**Cost metric.** Gemini is priced at its paid list price, because a free quota is not a cost that scales. Self-hosted cost is machine time multiplied by a list price for a similar 4-core server, assuming the machine is always
 busy. All setups for a question run on the same runner, so differences between runners cancel out in comparisons.
 
 ## 11. LangGraph

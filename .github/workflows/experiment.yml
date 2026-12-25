@@ -41,9 +41,17 @@ jobs:
       - uses: ./.github/actions/llama # fill the cache once, before the matrix needs it
         with:
           models: ${{ steps.p.outputs.models }} ${{ steps.p.outputs.judge }}
+      - name: Prove every model answers from the cached copy
+        run: |
+          rm -rf /tmp/llama
+          for m in ${{ steps.p.outputs.models }} ${{ steps.p.outputs.judge }}; do
+            scripts/serve.sh "$m"
+            curl -fsS "$LLM_BASE_URL/chat/completions" -H 'Content-Type: application/json' \
+              -d "{\"model\": \"$m\", \"max_tokens\": 8, \"messages\": [{\"role\": \"user\", \"content\": \"Say hi\"}]}" | jq -e '.usage.completion_tokens > 0'
+          done
   answers:
     needs: plan
-    if: contains(needs.plan.outputs.stages, 'answers')
+    if: contains(needs.plan.outputs.stages, 'answers') && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -70,6 +78,8 @@ jobs:
           path: results/shards
   save-answers:
     needs: [plan, answers]
+    # Save what finished even if a shard failed. A rerun fills the gaps.
+    if: ${{ !cancelled() && needs.answers.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - &checkout

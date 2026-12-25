@@ -1,5 +1,5 @@
 {
-  "note": "Editing this file on a pushed branch starts the experiment workflow.",
+  "note": "Pushing a change to this file starts the experiment workflow.",
   "models": ["qwen3-1.7b", "qwen3-4b"],
   "judge": "qwen3-8b",
   "stages": ["answers", "judge"],
