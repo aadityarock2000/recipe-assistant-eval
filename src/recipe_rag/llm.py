@@ -71,6 +71,16 @@ def _call(model: str, messages: list[dict], schema: dict, name: str):
     return r, time.perf_counter() - start
 
 
+def strict_schema(kind: type[BaseModel]) -> dict:
+    """JSON schema with every field required: models tend to leave out a field that has a default."""
+    schema = kind.model_json_schema()
+    for part in (schema, *schema.get("$defs", {}).values()):
+        if "properties" in part:
+            part["required"] = list(part["properties"])
+            part["additionalProperties"] = False
+    return schema
+
+
 def parse_json[T: BaseModel](text: str, kind: type[T]) -> T | None:
     m = re.search(r"\{.*\}", text, re.S)
     try:
@@ -81,7 +91,7 @@ def parse_json[T: BaseModel](text: str, kind: type[T]) -> T | None:
 
 def complete[T: BaseModel](model: str, system: str, user: str, kind: type[T], use_cache: bool = True) -> Reply[T]:
     """One structured completion. Latency excludes retries and is stored with the cached reply."""
-    schema = kind.model_json_schema()
+    schema = strict_schema(kind)
     messages = [{"role": "system", "content": f"{system}\n\nReply with JSON matching this schema:\n{json.dumps(schema)}"},
                 {"role": "user", "content": user}]
     key = hashlib.sha256(json.dumps([config.LLM_BASE_URL, model, messages]).encode()).hexdigest()
