@@ -1,0 +1,10 @@
+{
+  "as_of": "2026-12-25",
+  "source": "Self-hosted: AWS c7i.xlarge (4 vCPU, 8 GB) on-demand list price in us-east-1 (0.1785 per hour, as listed by calculator.holori.com and doit.com on 2026-12-25). The free GitHub runners used here have the same vCPU count.",
+  "usd_per_million_tokens": {},
+  "self_hosted_usd_per_hour": {
+    "qwen3-1.7b": 0.1785,
+    "qwen3-4b": 0.1785,
+    "qwen3-8b": 0.1785
+  }
+}

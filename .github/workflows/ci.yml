@@ -1,0 +1,46 @@
+name: evals
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.12 && uv pip install -e '.[app,eval,dev]'
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync pytest -q
+  offline-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.12 && uv pip install -e '.[eval]'
+      - name: Re-score saved answers and check retrieval
+        run: uv run --no-sync python -m recipe_rag.gate offline
+  live-eval:
+    # Fresh answers from the smallest model on this runner, so no secret is needed and forks get it too.
+    needs: [test, offline-eval]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LLM_BASE_URL: http://127.0.0.1:8080/v1
+      LLM_API_KEY: local
+      LLM_TIMEOUT: "900"
+      LLM_EXTRA_BODY: '{"chat_template_kwargs": {"enable_thinking": false}, "max_tokens": 1800}'
+      GEN_MODEL: qwen3-1.7b
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.12 && uv pip install -e '.[eval]'
+      - uses: ./.github/actions/llama
+        with:
+          models: qwen3-1.7b
+      - run: scripts/serve.sh qwen3-1.7b && uv run --no-sync python -m recipe_rag.gate live

@@ -1,0 +1,135 @@
+name: experiment
+# The full study: every arm and model on all questions, then the judge. Runs on free GitHub runners with
+# open-weight models, so it needs no API key. Start it by hand, or by editing experiment/run.json.
+on:
+  workflow_dispatch:
+  push:
+    paths: [experiment/run.json]
+permissions:
+  contents: write
+concurrency:
+  group: experiment-${{ github.ref }}
+env:
+  LLM_BASE_URL: http://127.0.0.1:8080/v1
+  LLM_API_KEY: local
+  LLM_TIMEOUT: "900"
+  LLM_EXTRA_BODY: '{"chat_template_kwargs": {"enable_thinking": false}, "max_tokens": 1800}'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      n: ${{ steps.p.outputs.n }}
+      models: ${{ steps.p.outputs.models }}
+      judge: ${{ steps.p.outputs.judge }}
+      limit: ${{ steps.p.outputs.limit }}
+      stages: ${{ steps.p.outputs.stages }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          f=experiment/run.json
+          n=$(jq -r .shards $f)
+          {
+            echo "n=$n"
+            echo "shards=$(seq 0 $((n - 1)) | jq -cs .)"
+            echo "models=$(jq -r '.models | join(" ")' $f)"
+            echo "judge=$(jq -r .judge $f)"
+            echo "limit=$(jq -r .limit $f)"
+            echo "stages=$(jq -r '.stages | join(" ")' $f)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/llama # fill the cache once, before the matrix needs it
+        with:
+          models: ${{ steps.p.outputs.models }} ${{ steps.p.outputs.judge }}
+  answers:
+    needs: plan
+    if: contains(needs.plan.outputs.stages, 'answers')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.12 && uv pip install -e .
+      - uses: ./.github/actions/llama
+        with:
+          models: ${{ needs.plan.outputs.models }} ${{ needs.plan.outputs.judge }}
+      - run: |
+          for m in ${{ needs.plan.outputs.models }}; do
+            scripts/serve.sh "$m"
+            uv run --no-sync python -m recipe_rag.experiment run --models "$m" --workers 1 --limit ${{ needs.plan.outputs.limit }} \
+              --shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }} --out "results/shards/answers-$m-${{ matrix.shard }}.jsonl"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: answers-${{ matrix.shard }}
+          path: results/shards
+  save-answers:
+    needs: [plan, answers]
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - &uv
+        uses: astral-sh/setup-uv@v6
+      - &install
+        run: uv venv --python 3.12 && uv pip install -e '.[eval]'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: answers-*
+          path: results/shards
+          merge-multiple: true
+      - run: uv run --no-sync python -m recipe_rag.experiment merge
+      - &commit
+        run: |
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          git add results/*.jsonl results/*.parquet
+          git commit -m "Record experiment results from ${{ github.job }}" || exit 0
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
+  judge:
+    needs: [plan, save-answers]
+    if: ${{ !cancelled() && !failure() && contains(needs.plan.outputs.stages, 'judge') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - *checkout
+      - *uv
+      - run: uv venv --python 3.12 && uv pip install -e .
+      - uses: ./.github/actions/llama
+        with:
+          models: ${{ needs.plan.outputs.models }} ${{ needs.plan.outputs.judge }}
+      - run: |
+          scripts/serve.sh "${{ needs.plan.outputs.judge }}"
+          uv run --no-sync python -m recipe_rag.experiment judge --judge-model "${{ needs.plan.outputs.judge }}" --workers 1 \
+            --shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }} --out "results/shards/judge-${{ matrix.shard }}.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: judge-${{ matrix.shard }}
+          path: results/shards
+  save-judge:
+    needs: judge
+    if: ${{ !cancelled() && needs.judge.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *uv
+      - *install
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: judge-*
+          path: results/shards
+          merge-multiple: true
+      - run: uv run --no-sync python -m recipe_rag.experiment merge
+      - *commit

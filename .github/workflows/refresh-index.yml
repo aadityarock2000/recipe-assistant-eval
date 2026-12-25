@@ -1,0 +1,35 @@
+name: refresh-index
+on:
+  schedule:
+    - cron: "23 5 * * 1" # Mondays, 05:23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.12 && uv pip install -e '.[eval]'
+      - name: Rebuild only if an upstream revision changed
+        run: uv run --no-sync python -m recipe_rag.corpus refresh
+      - id: diff
+        run: git diff --quiet -- data/processed && echo "changed=false" >> "$GITHUB_OUTPUT" || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.changed == 'true'
+        name: Gate the new index, then open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --no-sync python -m recipe_rag.gate offline > gate.txt || true
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          branch="refresh-index-$(date +%Y%m%d)"
+          git switch -c "$branch"
+          git add data/processed
+          git commit -m "Refresh recipe index from upstream"
+          git push -u origin "$branch"
+          { echo "An upstream recipe source changed, so the index was rebuilt."; echo; echo "Offline gate output:"; echo '```'; cat gate.txt; echo '```'; } > body.md
+          gh pr create --title "Refresh recipe index" --body-file body.md
