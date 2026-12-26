@@ -70,7 +70,7 @@ def judge_block(df: pd.DataFrame) -> dict:
 
 
 def build() -> dict:
-    df = rescore()  # never report scores older than the checks
+    df = pd.read_parquet(config.SCORES)
     jb = judge_block(df)
     cal = jb.pop("_cal", None)
     retrieval = retrieval_metrics()
@@ -160,6 +160,7 @@ def tables(s: dict) -> str:
 
 
 def main() -> None:
+    rescore()  # never report scores older than the checks
     text = tables(build())
     readme = config.ROOT / "README.md"
     body = readme.read_text()
