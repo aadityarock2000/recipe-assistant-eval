@@ -97,6 +97,7 @@ def build() -> dict:
             setups.append({
                 "key": key, "arm": arm, "model": model, "label": ARM_LABELS[arm], "n": len(g), "pass": _rate(g["pass"]),
                 "pass_feasible": _rate(g.loc[g.feasible.astype(bool), "pass"]),
+                "pass_first": _rate(g["pass_first"]), "pass_no_time": _rate(g["pass_no_time"]), "mean_options": float(g.n_options.mean()),
                 "checks": {c: _rate(g[c]) for c in CHECKS},
                 "kcal_ape": _boot(g.kcal_ape), "protein_ape": _boot(g.protein_ape), "protein_abs_err_g": _boot(g.protein_abs_err),
                 "kcal_abs_err": _boot(g.kcal_abs_err), "cost_per_1k_usd": costs[key] * 1000,

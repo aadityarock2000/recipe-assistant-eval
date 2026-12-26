@@ -82,3 +82,20 @@ def test_question_negated_diet():
 def test_question_foods(question, have, exclude):
     c = parse_constraints(question)
     assert (c.have, c.exclude) == (have, exclude)
+
+
+@pytest.mark.parametrize("line, food, uses", [
+    ("1 lb chicken, cubed", "chicken", True), ("2 cups chicken broth", "chicken", False), ("1 cup chicken or beef stock", "chicken", False),
+    ("1 cup uncooked spaghetti", "pasta", True), ("1 jar spaghetti sauce", "pasta", False), ("1 tbsp rice vinegar", "rice", False),
+    ("4 hamburger buns, split", "ground beef", False), ("2 tbsp soy sauce", "soy sauce", True),
+])
+def test_products_of_a_food_are_not_the_food(line, food, uses):
+    assert has_ingredient([line], food) is uses
+
+
+@pytest.mark.parametrize("line, excluded, breaks", [
+    ("2 cups chicken broth", "chicken", True), ("1 cup almond milk or dairy-free milk", "dairy", False), ("2 tbsp soy sauce", "gluten", True),
+    ("1/4 cup breadcrumbs (gluten-free)", "gluten", False), ("6 teaspoons egg replacer", "egg", False),
+])
+def test_exclusions_on_products_and_substitutes(line, excluded, breaks):
+    assert bool(violations([line], excluded)) is breaks

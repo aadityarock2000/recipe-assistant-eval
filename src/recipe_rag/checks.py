@@ -47,6 +47,19 @@ def _pct_error(stated: float | None, ref: float | None) -> float:
 
 
 def score(rec: RunRecord, c: Constraints, lookup: Lookup, table: FoodTable | None = None) -> dict:
+    """Checks on the whole answer, plus two sensitivity versions of the overall pass.
+
+    pass_first: only the first option counts, so giving more options brings no extra risk of failing.
+    pass_no_time: the time limit is ignored, because the plain arm's times are its own claims.
+    """
+    row = score_answer(rec, c, lookup, table)
+    first = rec.model_copy(update={"answer": rec.answer.model_copy(update={"options": rec.answer.options[:1]})}) if rec.answer else rec
+    row["pass_first"] = score_answer(first, c, lookup, table)["pass"]
+    row["pass_no_time"] = all(row[k] is not False for k in PRIMARY if k != "time")
+    return row
+
+
+def score_answer(rec: RunRecord, c: Constraints, lookup: Lookup, table: FoodTable | None = None) -> dict:
     """Flat row of checks and numeric errors for one answer."""
     table = table or food_table()
     row: dict = {"qid": rec.qid, "arm": rec.arm, "model": rec.model, "cost_usd": rec.cost_usd, "latency_s": rec.latency_s}

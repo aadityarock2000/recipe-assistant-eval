@@ -102,7 +102,8 @@ class Index:
         return [self._recipes[i].id for i in np.flatnonzero(keep) if satisfies(self._recipes[i], c)]
 
     def get(self, recipe_id: str) -> Recipe | None:
-        i = self.position.get(recipe_id)
+        # Models often copy "or:516c..." without the prefix. That still names exactly one recipe.
+        i = next((self.position[x] for x in (recipe_id, f"or:{recipe_id}", f"wb:{recipe_id}") if x in self.position), None)
         return None if i is None else self.recipe(i)
 
     def similarity(self, query: str) -> np.ndarray:

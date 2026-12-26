@@ -26,6 +26,10 @@ SOURCES = {
     "wikibooks": {"repo": "gossminn/wikibooks-cookbook", "file": "recipes_parsed.json", "license": "CC BY-SA 4.0"},
 }
 
+# Tasty Kitchen lost the place of any ingredient without an amount, so later names sit beside the wrong quantity
+# ("3 Tablespoons Sea Salt" in a pie). The offset changes inside a recipe, so it cannot be repaired.
+BROKEN_SOURCES = {"tastykitchen"}
+
 
 def _clean(text: object) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(str(text or "")))).strip()
@@ -77,7 +81,7 @@ def _nameless(line: str) -> bool:
 
 def usable(r: Recipe) -> bool:
     """Complete cases only: a recipe with no time or yield cannot be checked against a request."""
-    return bool(r.title and 3 <= len(r.ingredients) <= 30 and r.total_minutes and r.servings and r.url
+    return bool(r.source not in BROKEN_SOURCES and r.title and 3 <= len(r.ingredients) <= 30 and r.total_minutes and r.servings and r.url
                 and sum(map(_nameless, r.ingredients)) <= 0.1 * len(r.ingredients))
 
 
@@ -144,15 +148,27 @@ def download(name: str, revision: str) -> Path:
     return path
 
 
-def build(paths: dict[str, Path], revisions: dict[str, str]) -> dict:
+def _embed(df: pd.DataFrame) -> np.ndarray:
+    """Embed the table, reusing the vectors of recipes whose text and embedding model did not change."""
     from .retrieval import embed_documents
 
+    texts = [doc_text(Recipe(**r)) for r in df.to_dict("records")]
+    known: dict[str, np.ndarray] = {}
+    if config.MANIFEST.exists() and json.loads(config.MANIFEST.read_text())["embed_model"] == config.EMBED_MODEL:
+        old = pd.read_parquet(config.RECIPES).to_dict("records")
+        known = {doc_text(Recipe(**r)): v for r, v in zip(old, np.load(config.EMBEDDINGS), strict=True)}
+    new = [t for t in texts if t not in known]
+    known.update(zip(new, embed_documents(new), strict=True) if new else ())
+    return np.stack([known[t] for t in texts])
+
+
+def build(paths: dict[str, Path], revisions: dict[str, str]) -> dict:
     def stream() -> Iterator[Recipe]:
         yield from from_wikibooks(read_rows(paths["wikibooks"]))
         yield from from_openrecipes(read_rows(paths["openrecipes"]))
 
     df = assemble(stream())
-    vectors = embed_documents([doc_text(Recipe(**r)) for r in df.to_dict("records")])
+    vectors = _embed(df)
     config.PROCESSED.mkdir(parents=True, exist_ok=True)
     df.to_parquet(config.RECIPES, compression="zstd", index=False)
     np.save(config.EMBEDDINGS, vectors)

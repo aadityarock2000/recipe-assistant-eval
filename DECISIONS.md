@@ -19,8 +19,12 @@ descriptions. The dump dates from 2017, so air fryer recipes barely exist in it.
 The CC BY grant covers the database as its maintainers published it. The app links to every source page and shows its license.
 
 **Filter.** A recipe stays only if it has a time, a serving count, named ingredients, and at least 80% of its ingredient lines resolve to
-grams of a USDA food. Without those fields an answer cannot be checked. This drops many Tasty Kitchen records whose ingredient names were
-lost in the original scrape ("4 4", "2 cups"). 36,259 recipes remain, 559 of them from Wikibooks. It also biases the index toward well-structured recipes.
+grams of a USDA food. Without those fields an answer cannot be checked. 28,740 recipes remain, 559 of them from Wikibooks. It also biases the
+index toward well-structured recipes.
+
+**Tasty Kitchen is left out (7,525 recipes that passed every other filter).** Its records lost the place of any ingredient without an amount, so later names sit beside
+the wrong quantity: "3 Tablespoons Sea Salt" in a pie, "1 whole Salt". At least 20% of its recipes had an implausible amount, against 0 to 3% in the
+other sources. The offset changes inside a recipe, so it cannot be repaired by a rule. See section 18 for how this was found.
 
 ## 2. USDA lookup: a local SR Legacy table, not the API
 
@@ -78,8 +82,9 @@ endpoint would hand those setups the win.
 
 **Why grounding is separate.** The plain LLM has no source to be faithful to. Scoring it zero would decide the comparison in advance.
 
-**Bias that remains.** For the plain LLM, time is whatever it claims. The RAG setups are held to the recipe's real time, so this check favours
-the plain LLM.
+**Biases that remain, both in favour of the plain LLM.** Its times are its own claims, while the RAG setups are held to the recipe's real time.
+It also tends to give fewer options, and one bad option fails an answer. Two sensitivity versions are reported beside the endpoint: one ignores the
+time limit, one scores only the first option.
 
 ## 7. Setups: change one thing at a time
 
@@ -120,25 +125,24 @@ labeling sample is balanced across setups.
 **Second labeler.** 50 items, chosen at random. Human kappa is the ceiling: a judge cannot be expected to agree with me more than another
 person does. The setup is hidden from labelers.
 
-## 10. Models: Gemini on the free tier, plus open weights on CI runners
+## 10. Models: open weights on CI runners
 
-**Choice.** Gemini is the default for written answers, in the study and in the app. Qwen3 1.7B and 4B answer the same questions as low-cost
-points on the curve. Qwen3 8B judges. The Qwen models are Apache-2.0, pinned by file revision and served by llama.cpp.
+**Choice.** Qwen3 1.7B and 4B write the answers and Qwen3 8B judges them. All are Apache-2.0, pinned by file revision and served by llama.cpp on
+free GitHub runners. No API key is involved.
 
-**Why Gemini.** Its free tier costs nothing, and it speaks the OpenAI protocol, so changing provider needs only settings. The key is read from
-`GEMINI_API_KEY` and never stored in the repository.
+**Why.** The study costs nothing to repeat, anyone can reproduce it, and CI can run a live eval on every change without a secret. Two sizes give
+the cost curve a second dimension.
 
-**Costs of the free tier.** Daily quotas are small, so the run is spread over several days and resumes where it stopped. A quota error
-stops the run. It is never recorded as a failed answer, which would bias the comparison.
+**Cost of this choice.** Small models make more mistakes than large hosted ones, so absolute pass rates do not carry over to them. Whether the
+ranking of setups carries over is untested. The judge shares a family with the writers and may share their blind spots, which is one more reason to
+correct its scores with human labels.
 
-**Why a local judge.** It uses no quota, and a judge from a different model family is less likely to share the writer's blind spots. It does share
-a family with the two Qwen writers, so their judged scores need the human-label correction most.
+**Hosted models.** The code speaks the OpenAI protocol and points at Gemini by default, with the key read from `GEMINI_API_KEY`. No hosted model has
+been run in this study, so no result here says anything about one. Adding one needs a key and its price in `prices.json`. A quota error stops a run
+and is never recorded as a failed answer, which would bias the comparison.
 
-**Why keep the open models.** They are exactly reproducible, and they allow a live eval on every change without a key, including pull requests
-from forks. They make more mistakes than large models, so their absolute pass rates do not carry over.
-
-**Cost metric.** Gemini is priced at its paid list price, because a free quota is not a cost that scales. Self-hosted cost is machine time multiplied by a list price for a similar 4-core server, assuming the machine is always
-busy. All setups for a question run on the same runner, so differences between runners cancel out in comparisons.
+**Cost metric.** Machine time multiplied by a list price for a similar 4-core server, assuming the machine is always busy. All setups for a
+question run on the same runner, so differences between runners cancel out in comparisons.
 
 ## 11. LangGraph
 
@@ -187,6 +191,22 @@ and reranked recipes live, plus every saved answer from the study. Adding a host
 100 per day across all visitors (`DAILY_LLM_CALLS`), and a token limit per answer. When a limit is hit, the app shows matching recipes and a
 saved study answer to a similar question. If the counter cannot be read, no call is made. The counter lives on the host's disk and is lost if the
 host is rebuilt, so the provider's own spending limit should be set too.
+
+## 18. What reading the answers changed
+
+The first full run (2,800 answers) was thrown away after I read a sample of its answers next to their check results. Four problems came out,
+none of which a passing test suite had shown:
+
+| Problem | Effect | Fix |
+|---|---|---|
+| Tasty Kitchen quantities shifted by a line | Wrong USDA values in at least a fifth of the second-largest source | Source removed |
+| Models copied the recipe id without its `or:` prefix (42% of options for basic RAG on the 4B model) | Scored as ungrounded, and checked on the model's claimed time instead of the real one | Both forms resolve to the recipe |
+| "Chicken broth" counted as chicken, "rice vinegar" as rice | 35% of the recipes counted as containing chicken had only a product of it | Products no longer count as the food |
+| "Spaghetti" not counted as pasta, "hamburger buns" counted as ground beef, soy sauce not counted as gluten | Wrong verdicts in both directions | Matching rules extended |
+
+The index and test set were rebuilt and every answer was generated again. The new questions come from the same generator and seed, and 261 of 280
+have the same wording as before. The checks were therefore changed after seeing results. Each fix is a rule about food or ids, applied to every setup alike, with
+a test, and not chosen for its effect on a comparison. The first run remains in the Git history at commit `09428a1`.
 
 ## Weak points to know before an interview
 
