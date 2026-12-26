@@ -10,11 +10,11 @@ import pandas as pd
 
 from . import config, labels, stats
 from .checks import FAILURE_TYPES, failure_types
-from .experiment import load_answers, load_questions
+from .experiment import load_answers, load_questions, rescore
 from .retrieval import index
 from .schema import ARM_LABELS, ARMS, Constraints
 
-# Fixed before the results were seen. rag_full came out of the error analysis, so it is exploratory.
+# Fixed before the results were seen. rag_full was designed before the run but is not one of the three planned questions, so it is exploratory.
 PRIMARY_CONTRASTS = [("rag", "plain"), ("rag_usda", "rag"), ("rag_rerank", "rag")]
 EXPLORATORY = [("rag_full", "rag"), ("rag_full", "plain")]
 CHECKS = ["valid", "time", "have", "exclude", "diet", "targets", "grounded", "kcal_ok", "protein_ok"]
@@ -70,7 +70,7 @@ def judge_block(df: pd.DataFrame) -> dict:
 
 
 def build() -> dict:
-    df = pd.read_parquet(config.SCORES)
+    df = rescore()  # never report scores older than the checks
     jb = judge_block(df)
     cal = jb.pop("_cal", None)
     retrieval = retrieval_metrics()
@@ -142,6 +142,14 @@ def tables(s: dict) -> str:
         p = "<0.001" if c["p_holm"] < 0.001 else f"{c['p_holm']:.3f}"
         out.append(f"| {ARM_LABELS[c['a']]} vs {ARM_LABELS[c['b']]} | {c['model']} | {c['diff'] * 100:+.0f} pts ({c['lo'] * 100:+.0f} to {c['hi'] * 100:+.0f}) | "
                    f"{c['a_only']} / {c['b_only']} | {p} | {'primary' if c['primary'] else 'exploratory'} |")
+    out[:0] = ["Protein and calorie errors compare what the answer states with a USDA calculation. The USDA setups are shown that calculation, "
+               "so their near-zero error means they copy it correctly.", ""]
+    out += ["", "Does the ranking depend on how strict the pass rule is? Retrieval precision is the share of the 5 supplied recipes that meet every limit, "
+            "on answerable questions (RAGAS, ID-based).", "",
+            "| Setup | Model | Main rule | First option only | Time limit ignored | Retrieval precision |", "|---|---|---|---|---|---|"]
+    for x in s["setups"]:
+        prec = f"{x['retrieval']['precision_at_5']['value']:.0%}" if x["retrieval"] else "none"
+        out.append(f"| {x['label']} | {x['model']} | {x['pass']['rate']:.0%} | {x['pass_first']['rate']:.0%} | {x['pass_no_time']['rate']:.0%} | {prec} |")
     model = s["setups"][0]["model"]
     cols = [x for x in s["setups"] if x["model"] == model]
     out += ["", f"Failure types, answers affected out of {s['n_questions']} ({model}). One answer can have several.", "",

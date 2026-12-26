@@ -69,7 +69,9 @@ def line_has(line: str, food: str) -> bool:
     text = line.lower()
     for want, decoy in _wanted(food):
         have = _line_tokens(text)
-        if want[0] in have and decoy:
+        if want[0] not in have:  # nearly every line; skipping early makes a full index scan several times faster
+            continue
+        if decoy:
             have = _line_tokens(decoy.sub(" ", text))
         if any(have[i:i + len(want)] == want for i in range(len(have) - len(want) + 1)):
             return True

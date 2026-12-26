@@ -142,6 +142,9 @@ def merge(shards: Path) -> None:
 
 def log_mlflow(df: pd.DataFrame) -> None:
     """One MLflow run per arm and model, with per-question assessments through mlflow.genai.evaluate."""
+    # SQLite takes one writer at a time. More workers exhaust the connection pool and lose traces.
+    os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "1")
+    os.environ.setdefault("MLFLOW_SQLALCHEMYSTORE_POOLCLASS", "NullPool")
     import mlflow
     from mlflow.genai.scorers import scorer
 

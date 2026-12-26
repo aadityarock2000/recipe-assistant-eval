@@ -23,6 +23,17 @@ Lookup = Callable[[str], Recipe | None]
 PRIMARY = ("valid", "time", "have", "exclude", "diet", "targets")
 
 
+# A caveat admits something only if it names a shortfall. "All recipes meet the request" does not.
+_REASSURANCE = re.compile(r"\b(no|not any|without any) (known |major |significant )?(gaps?|issues?|mismatch(es)?|conflicts?|problems?)\b|\bno more than\b|gluten[- ]free|"
+                          r"dairy[- ]free|\bnot? (include|contain)s? (any )?(dairy|gluten|nuts?|meat|eggs?|shellfish)\b", re.I)
+_SHORTFALL = re.compile(r"\b(not|cannot|can.?t|\w+n't|exceed\w*|longer|however|although|but|lacks?|lacking|missing|none|no recipes?|unable|instead|"
+                        r"higher|lower|below|above|slightly|closest|only|over the|(more|less) than)\b", re.I)
+
+
+def admits_gap(caveat: str | None) -> bool:
+    return bool(caveat and _SHORTFALL.search(_REASSURANCE.sub(" ", caveat)))
+
+
 def _norm(s: str) -> str:
     return re.sub(r"\W+", " ", s.lower()).strip()
 
@@ -66,7 +77,7 @@ def score_answer(rec: RunRecord, c: Constraints, lookup: Lookup, table: FoodTabl
     options = rec.answer.options if rec.answer else []
     row["valid"] = bool(options)
     row["n_options"] = len(options)
-    row["caveat"] = bool(rec.answer and rec.answer.caveat)
+    row["caveat"] = bool(rec.answer and admits_gap(rec.answer.caveat))
     sources = [source_recipe(o, lookup) for o in options]
     foods = [s.ingredients if s else o.ingredients for o, s in zip(options, sources, strict=True)]
     minutes = [s.total_minutes if s else o.total_minutes for o, s in zip(options, sources, strict=True)]
@@ -121,7 +132,10 @@ FAILURE_TYPES = {
 
 
 def failure_types(row: dict) -> list[str]:
-    """All that apply. "silent_gap" looks at the caveat field only: that is where the prompt asks for admissions."""
+    """All that apply. "silent_gap" looks at the caveat field only, where the prompt asks for admissions.
+
+    It is a keyword rule that cannot tell whether the admission is about the right recipe, so the count is a lower bound.
+    """
     def failed(k: str) -> bool:
         return row.get(k) is False or (isinstance(row.get(k), np.bool_) and not row[k])
 

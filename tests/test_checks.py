@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from recipe_rag.checks import failure_types, score
+from recipe_rag.checks import admits_gap, failure_types, score
 from recipe_rag.schema import Answer, Constraints, Option, Recipe, RunRecord
 
 SOURCE = Recipe(id="or:1", title="Spinach Paneer", ingredients=["400 g paneer", "2 cups spinach", "2 tbsp olive oil"],
@@ -75,3 +75,11 @@ def test_empty_answer_fails(run):
     row = run(record(caveat="Nothing fits."))
     assert not row["pass"] and failure_types(row) == ["no_answer"]
     assert math.isnan(row["kcal_ape"])
+
+
+@pytest.mark.parametrize("caveat, admits", [
+    (None, False), ("All recipes meet the request and take no more than 30 minutes.", False), ("There are no mismatches.", False),
+    ("The third recipe takes 40 minutes, which is more than you asked for.", True), ("None of the recipes use salmon.", True),
+])
+def test_reassurance_is_not_an_admission(caveat, admits):
+    assert admits_gap(caveat) is admits
