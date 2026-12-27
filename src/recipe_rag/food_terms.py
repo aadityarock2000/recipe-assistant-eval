@@ -16,7 +16,7 @@ SYNONYMS = {
 }
 # Someone with chicken to use up is not served by a recipe that only calls for chicken broth.
 _PRODUCTS = set("broth stock bouillon soup vinegar wine powder flour noodle sauce paste starch syrup tortilla chip cider extract "
-                "gravy seasoning ketchup bread meal wrapper krispy ramen squash".split())
+                "gravy seasoning ketchup bread meal wrapper krispy ramen squash cracker cake".split())
 # "coconut milk" is not milk; "peanut butter" is not butter; "vegetable broth" is not meat, and so on.
 _DECOYS = {
     "milk": r"(coconut|almond|soya?|oat|rice|cashew|hemp|dairy[- ]free|non[- ]?dairy|plant[- ]based|plant|vegan) milk", "butter": r"(peanut|almond|cashew|nut|apple|cocoa|vegan) butter|butter (beans?|lettuce)",
@@ -28,7 +28,7 @@ _DECOYS = {
 }
 MEAT = ("chicken beef pork bacon ham turkey lamb sausage veal duck prosciutto pancetta chorizo salami pepperoni steak goose "
         "venison rabbit hamburger meatball brisket liver bison fish salmon tuna shrimp prawn crab lobster anchovy cod "
-        "tilapia halibut scallop clam mussel oyster squid sardine trout haddock mackerel catfish snapper gelatin lard "
+        "tilapia halibut scallop clam mussel oyster squid sardine trout haddock mackerel catfish snapper gelatin gelatine lard "
         "worcestershire mince meat").split()
 DAIRY_EGG = ("milk butter cream cheese yogurt yoghurt egg honey buttermilk ghee paneer parmesan mozzarella cheddar feta "
              "ricotta mascarpone gruyere brie mayonnaise whey").split()

@@ -1,6 +1,6 @@
 {
   "note": "Pushing a change to this file starts the experiment workflow.",
-  "run": 2,
+  "run": 3,
   "models": ["qwen3-1.7b", "qwen3-4b"],
   "judge": "qwen3-8b",
   "stages": ["answers", "judge"],

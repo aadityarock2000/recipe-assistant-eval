@@ -38,7 +38,7 @@ Every setup is a path through the same [LangGraph graph](src/recipe_rag/pipeline
 
 | Part | Where |
 |---|---|
-| Recipe index: 28,740 recipes | [corpus.py](src/recipe_rag/corpus.py) |
+| Recipe index: 28,336 recipes | [corpus.py](src/recipe_rag/corpus.py) |
 | USDA nutrition calculator | [nutrition.py](src/recipe_rag/nutrition.py) |
 | Test set: 280 questions, 40 unanswerable on purpose | [questions.py](src/recipe_rag/questions.py), [questions.jsonl](data/eval/questions.jsonl) |
 | Code checks and failure types | [checks.py](src/recipe_rag/checks.py) |

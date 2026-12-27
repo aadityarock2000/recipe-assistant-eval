@@ -100,6 +100,53 @@ ALIASES: dict[str, str] = {
     "barbecue sauce": "Sauce, barbecue", "yellow onion": "Onions, raw", "white onion": "Onions, raw", "hot sauce": "Sauce, ready-to-serve, pepper or hot",
     "worcestershire sauce": "Sauce, worcestershire", "marjoram": "Spices, marjoram, dried", "tarragon": "Spices, tarragon, dried", "red wine": "Alcoholic beverage, wine, table, red",
 }
+RAW_BEEF = "Beef, round, full cut, separable lean and fat, trimmed to 1/8\" fat, choice, raw"
+ALIASES |= {
+    "garbanzo bean": ALIASES["chickpea"], "garbanzo": ALIASES["chickpea"], "flank steak": 'Beef, flank, steak, separable lean and fat, trimmed to 0" fat, choice, raw',
+    **dict.fromkeys(["round steak", "top round steak", "round roast", "bottom round roast", "steak", "cube steak", "stew meat", "beef stew meat"], RAW_BEEF),
+    **dict.fromkeys(["sirloin", "sirloin steak", "top sirloin steak"], 'Beef, top sirloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, raw'),
+    **dict.fromkeys(["chuck roast", "ground chuck", "beef mince", "minced beef"], ALIASES["ground beef"]), "lamb mince": "Lamb, ground, raw", "ground lamb": "Lamb, ground, raw",
+    "tilapia": "Fish, tilapia, raw", "cod": "Fish, cod, Atlantic, raw", "haddock": "Fish, haddock, raw", "smoked haddock": "Fish, haddock, smoked",
+    "halibut": "Fish, halibut, Atlantic and Pacific, raw", "catfish": "Fish, catfish, channel, farmed, raw", "swordfish": "Fish, swordfish, raw",
+    "trout": "Fish, trout, rainbow, farmed, raw", "grouper": "Fish, grouper, mixed species, raw", "snapper": "Fish, snapper, mixed species, raw",
+    "sea bass": "Fish, sea bass, mixed species, raw", "prawn": ALIASES["shrimp"], "crab": "Crustaceans, crab, blue, canned", "crab meat": "Crustaceans, crab, blue, canned",
+    "lobster": "Crustaceans, lobster, northern, raw", "crawfish": "Crustaceans, crayfish, mixed species, farmed, raw", "clam": "Mollusks, clam, mixed species, raw",
+    "mussel": "Mollusks, mussel, blue, raw", "oyster": "Mollusks, oyster, eastern, wild, raw", "squid": "Mollusks, squid, mixed species, raw",
+    "venison": "Game meat, deer, raw", "sparerib": "Pork, fresh, spareribs, separable lean and fat, raw", "baby back rib": "Pork, fresh, backribs, separable lean and fat, raw",
+    "pork chop": ALIASES["pork"], "pork mince": "Pork, fresh, ground, raw", "minced pork": "Pork, fresh, ground, raw", "ground pork": "Pork, fresh, ground, raw",
+    **dict.fromkeys(["fettuccine", "linguine", "tagliatelle", "penne", "rigatoni", "orzo", "lasagna noodle", "lasagne sheet", "angel hair", "fusilli"], ALIASES["pasta"]),
+    "bean sprout": "Mung beans, mature seeds, sprouted, raw", "collard green": "Collards, raw", "collard": "Collards, raw", "arugula": "Arugula, raw", "rocket": "Arugula, raw",
+    "artichoke heart": "Artichokes, (globe or french), frozen, unprepared", "artichoke": "Artichokes, (globe or french), raw", "beetroot": "Beets, raw", "beet": "Beets, raw",
+    "sweetcorn": ALIASES["frozen corn"], "barbeque sauce": "Sauce, barbecue", "bbq sauce": "Sauce, barbecue", "greek yoghurt": ALIASES["greek yogurt"], "yoghurt": ALIASES["yogurt"],
+    "graham cracker": "Cookies, graham crackers, plain or honey (includes", "graham cracker crumb": "Cookies, graham crackers, plain or honey (includes",
+    "french fry": "Potatoes, french fried, all types, salt added in processing, frozen, unprepared", "wax bean": "Beans, snap, yellow, raw", "green bean": "Beans, snap, green, raw",
+    "butter bean": ALIASES["white bean"], "butter lettuce": "Lettuce, butterhead", "lettuce": "Lettuce, cos or romaine, raw", "salad green": "Lettuce, cos or romaine, raw",
+    "sugar pumpkin": "Pumpkin, raw", "butternut squash": "Squash, winter, butternut, raw", "yellow squash": ALIASES["zucchini"], "parsnip": "Parsnips, raw",
+    "tuna steak": "Fish, tuna, fresh, yellowfin, raw", "yellowfin tuna": ALIASES["tuna"], "drumstick": ALIASES["chicken thigh"], "chicken drumstick": ALIASES["chicken thigh"],
+    "lamb stew meat": "Lamb, ground, raw", "lamb": "Lamb, ground, raw", "red kidney bean": ALIASES["kidney bean"], "asparagus spear": "Asparagus, raw", "asparagus": "Asparagus, raw",
+    "water chestnut": "Waterchestnuts, chinese, canned", "tahini": "Seeds, sesame butter, tahini", "mascarpone": ALIASES["cream cheese"],
+    "cream mushroom": "Soup, cream of mushroom, canned, condensed", "cream mushroom soup": "Soup, cream of mushroom, canned, condensed",
+    "cream chicken": "Soup, cream of chicken, canned, condensed", "cream chicken soup": "Soup, cream of chicken, canned, condensed",
+    "condensed cheddar cheese soup": "Soup, cheese, canned, condensed", "condensed cheddar cheese": "Soup, cheese, canned, condensed",
+    "tomato soup": "Soup, tomato, canned, condensed", "condensed tomato": "Soup, tomato, canned, condensed", "butter cracker": "Crackers, standard snack-type, regular",
+    "round cracker": "Crackers, standard snack-type, regular", "sultana": "Raisins, golden, seedless", "marshmallow": "Candies, marshmallows",
+    "crescent roll": "Rolls, dinner, plain, commercially prepared", "aubergine": ALIASES["eggplant"], "great northern bean": ALIASES["white bean"], "refried bean": "Refried beans, canned, traditional",
+}
+# Recipes give cooked grains by the cup. The raw entry would triple their calories.
+_COOKED = {ALIASES["rice"]: "Rice, white, long-grain, regular, enriched, cooked", ALIASES["brown rice"]: "Rice, brown, long-grain, cooked",
+           ALIASES["pasta"]: "Pasta, cooked, enriched, without added salt", ALIASES["quinoa"]: "Quinoa, cooked", ALIASES["noodle"]: "Noodles, egg, enriched, cooked",
+           ALIASES["lentil"]: "Lentils, mature seeds, cooked, boiled, without salt"}
+COOKED = re.compile(r"(?<!un)(?<!pre-)\bcooked\b|\bleftover\b", re.I)
+# Most frying oil stays in the pan. A tenth is a rough allowance for what the food takes up.
+FRYING = re.compile(r"\b(oil|shortening|lard)\b.*\bfry", re.I)
+FRYING_ABSORBED = 0.1
+# USDA lists whole sides of fish as one "fillet". A recipe means a portion.
+FISH_PORTION_G = 170.0
+# One counted item, where USDA's first listed portion is another size than recipes mean.
+EACH_G = {"Egg, whole, raw": 50.0, "Chicken, broiler or fryers, breast": 174.0, "Chicken, nuggets": 16.0}
+WHOLE_CHICKEN_G = 900.0  # meat from a 1.5 kg bird
+# Heavy enough to matter: a recipe missing this much of an ingredient gets no nutrition value at all.
+LARGE_G_PER_SERVING = 40
 # Grams for counts and household units the USDA portion table does not cover.
 # Whole items whose USDA entry has no count portion.
 COUNT_GRAMS = {"shallot": 25.0, "onion": 110.0}
@@ -160,6 +207,11 @@ class FoodTable:
             hits = [f for f in self.foods if f.description.lower().startswith(prefix.lower())]
             if hits:
                 self._alias[tuple(tokens(name))] = min(hits, key=lambda f: len(f.description))
+        self._cooked: dict[int, Food] = {}
+        for raw, cooked in _COOKED.items():
+            pair = [min((f for f in self.foods if f.description.startswith(x)), key=lambda f: len(f.description), default=None) for x in (raw, cooked)]
+            if all(pair):
+                self._cooked[pair[0].fdc_id] = pair[1]
         self._cache: dict[str, Food | None] = {}
 
     @classmethod
@@ -219,11 +271,16 @@ class FoodTable:
                     if text.startswith(u):
                         return ml / VOLUME_ML[u] * g
             return ml * DEFAULT_DENSITY
+        if food.description.startswith("Fish,") and unit in (None, "fillet", "piece") and "canned" not in food.description:
+            return qty * FISH_PORTION_G
         if unit:
             for text, g in food.portions:
                 if text.startswith(unit):
                     return qty * g
             return qty * UNIT_GRAMS[unit] if unit in UNIT_GRAMS else None
+        for prefix, g in EACH_G.items():
+            if food.description.startswith(prefix):
+                return qty * g
         for key in ("medium", "whole", "large", "fruit", "breast", "each", "small", "extra"):
             for text, g in food.portions:
                 if text.startswith(key):
@@ -236,18 +293,28 @@ class FoodTable:
     def compute(self, ingredients: list[str], servings: float | None) -> Nutrition:
         """Per-serving totals. kcal and protein are None when coverage or servings are inadequate."""
         kcal = protein = 0.0
-        resolved, lines = 0, []
+        resolved, lines, large = 0, [], False
         for raw in ingredients:
             ing = parse_ingredient(raw)
             low = raw.lower()
-            if (NEGLIGIBLE.search(low) and not NOT_NEGLIGIBLE.search(low)) or (ing.qty is None and re.search(
+            # Look at what the food is, not what it comes in or is cooked without: "tuna in water", "pasta cooked without salt".
+            head = re.split(r"\b(?:in|with|without|for)\b", ing.name)[0] or ing.name
+            if (NEGLIGIBLE.search(head) and not NOT_NEGLIGIBLE.search(head)) or (ing.qty is None and re.search(
                     r"to taste|garnish|for (serving|greasing|frying)|optional|as needed", low)):
                 resolved += 1
                 lines.append({"line": raw, "food": "(negligible)", "grams": 0.0})
                 continue
             food = self.match(ing.name)
+            if food and COOKED.search(raw):
+                food = self._cooked.get(food.fdc_id, food)
             grams = self.grams(food, ing.qty, ing.unit) if food else None
+            if grams and ing.unit is None and "whole chicken" in ing.name:
+                grams = (ing.qty or 0) * WHOLE_CHICKEN_G
+            if grams and FRYING.search(raw):
+                grams *= FRYING_ABSORBED
             if food is None or grams is None or grams > 5000:
+                guess = (ing.qty or 0) * (MASS_G.get(ing.unit) or VOLUME_ML.get(ing.unit, 0) * DEFAULT_DENSITY or UNIT_GRAMS.get(ing.unit, 0))
+                large = large or (guess / (servings or 1) >= LARGE_G_PER_SERVING and not re.search(r"\b(broth|stock|bouillon)\b", low))
                 lines.append({"line": raw, "food": food.description if food else None, "grams": None})
                 continue
             resolved += 1
@@ -255,7 +322,7 @@ class FoodTable:
             protein += food.protein * grams / 100
             lines.append({"line": raw, "food": food.description, "grams": round(grams, 1)})
         coverage = resolved / len(ingredients) if ingredients else 0.0
-        if not servings or servings <= 0 or coverage < config.MIN_NUTRITION_COVERAGE or kcal <= 0:
+        if not servings or servings <= 0 or coverage < config.MIN_NUTRITION_COVERAGE or kcal <= 0 or large:
             return Nutrition(None, None, coverage, lines)
         return Nutrition(kcal / servings, protein / servings, coverage, lines)
 

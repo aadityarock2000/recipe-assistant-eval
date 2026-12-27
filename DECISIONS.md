@@ -19,7 +19,7 @@ descriptions. The dump dates from 2017, so air fryer recipes barely exist in it.
 The CC BY grant covers the database as its maintainers published it. The app links to every source page and shows its license.
 
 **Filter.** A recipe stays only if it has a time, a serving count, named ingredients, and at least 80% of its ingredient lines resolve to
-grams of a USDA food. Without those fields an answer cannot be checked. 28,740 recipes remain, 559 of them from Wikibooks. It also biases the
+grams of a USDA food. Without those fields an answer cannot be checked. 28,336 recipes remain, 559 of them from Wikibooks. It also biases the
 index toward well-structured recipes.
 
 **Tasty Kitchen is left out (7,525 recipes that passed every other filter).** Its records lost the place of any ingredient without an amount, so later names sit beside
@@ -35,7 +35,9 @@ other sources. The offset changes inside a recipe, so it cannot be repaired by a
 - **Why not Branded Foods.** Millions of noisy labels make matching worse, not better.
 - **Matching.** An alias table covers common foods, then a word-overlap match that must contain the head noun. Embedding search was
   rejected because it returns something for every input. A wrong food is worse than no food.
-- **Known approximations.** Raw weights, no cooking losses, all marinade counted as eaten. SR Legacy has no paneer, so queso blanco stands in.
+- **No silent gaps.** If an ingredient of 40 g or more per serving matches no USDA food, the recipe gets no nutrition value and stays out of the index.
+- **Known approximations.** Raw weights except for grains given as cooked, no cooking losses, all marinade counted as eaten, a tenth of frying oil
+  absorbed, fixed weights for counted items such as a salmon fillet (170 g). SR Legacy has no paneer, so queso blanco stands in.
 
 ## 3. Test set: 280 questions, gold first
 
@@ -194,7 +196,7 @@ host is rebuilt, so the provider's own spending limit should be set too.
 
 ## 18. What reading the answers changed
 
-The first full run (2,800 answers) was thrown away after I read a sample of its answers next to their check results. Four problems came out,
+**The first full run** (2,800 answers) was thrown away after I read a sample of its answers next to their check results. Four problems came out,
 none of which a passing test suite had shown:
 
 | Problem | Effect | Fix |
@@ -204,14 +206,27 @@ none of which a passing test suite had shown:
 | "Chicken broth" counted as chicken, "rice vinegar" as rice | 35% of the recipes counted as containing chicken had only a product of it | Products no longer count as the food |
 | "Spaghetti" not counted as pasta, "hamburger buns" counted as ground beef, soy sauce not counted as gluten | Wrong verdicts in both directions | Matching rules extended |
 
-The index and test set were rebuilt and every answer was generated again. The new questions come from the same generator and seed, and 261 of 280
+**The second run failed a closer reading too.** Reading 100 of its answers showed a tuna and white bean salad with 1 g of protein. The nutrition calculator had four faults:
+
+| Fault | Example | Fix |
+|---|---|---|
+| Multiplied weights read as counts | "2 x 400g cans" became two items of unknown weight | Parsed as 800 g |
+| Main ingredients without a USDA match were skipped, as long as 80% of the lines matched (11% of recipes) | Two cans of garbanzo beans counted as nothing | More names covered; otherwise no value is given |
+| A line was ignored if it mentioned water or salt | "Tuna in water", "spaghetti, cooked without salt" | Only the food itself is tested |
+| Cooked grains counted as raw | "4 cups cooked rice" at three times its calories | Cooked entries used |
+
+Protein moved by more than 25% in 14% of recipes. Re-scoring the second run with the fixed calculator changed no pass rate by more than about one point, so
+the comparisons were robust to it. The study was still run a third time, because the wrong values were also shown to the models and to visitors.
+All 280 questions kept their wording. The published results are from the third run.
+
+After the first run, the index and test set were rebuilt and every answer was generated again. The new questions come from the same generator and seed, and 261 of 280
 have the same wording as before. The checks were therefore changed after seeing results. Each fix is a rule about food or ids, applied to every setup alike, with
-a test, and not chosen for its effect on a comparison. The first run remains in the Git history at commit `09428a1`.
+a test, and not chosen for its effect on a comparison. Earlier runs remain in the Git history: the first at commit `09428a1`, the second at `9255fb9`.
 
 ## Weak points to know before an interview
 
 - **"Your questions are synthetic."** Yes. Differences between setups hold up better than absolute rates.
-- **"Your nutrition reference is your own code."** Yes. It is tested by hand on small cases, but it has not been compared with laboratory values
+- **"Your nutrition reference is your own code."** Yes, and reading answers exposed real faults in it (section 18). It is tested by hand on small cases, but it has not been compared with laboratory values
   or publisher labels.
 - **"Your relevance labels use the same rules as your filters."** Yes, so high precision for the filtered setup is partly by construction.
   Retrieval metrics compare the unfiltered setups fairly.

@@ -25,6 +25,8 @@ _NUM = r"(?:\d+[\s-]+\d+/\d+|\d+/\d+|\d*\.\d+|\d+)"
 _QTY = re.compile(rf"^\s*(?:about|approx\.?|approximately|around)?\s*({_NUM})(?:\s*(?:-|–|to|or)\s*({_NUM}))?\s*", re.I)
 # "1 (15-ounce) can beans", "2 (6 oz) fillets": the parenthesised weight is the real amount.
 _PACK = re.compile(rf"\(?\s*({_NUM})\s*-?\s*(ounces?|oz\.?|grams?|g|pounds?|lbs?\.?|ml)\s*\.?\)?\s*", re.I)
+# "2 x 400g cans chickpeas": the multiplied weight is the amount.
+_TIMES = re.compile(rf"^\s*(\d+)\s*[x×]\s*({_NUM})\s*-?\s*(ounces?|oz|grams?|g|kg|pounds?|lbs?|ml|l)\b\.?(?:\s*/\s*{_NUM}\s*(?:oz|lb|fl oz|g))?\s*", re.I)
 _NOISE = re.compile(r"\b(fresh(ly)?|large|small|medium|finely|coarsely|roughly|thinly|chopped|minced|diced|sliced|"
                     r"grated|shredded|peeled|crushed|melted|softened|packed|heaping|level|scant|organic|good|quality|"
                     r"optional|plus|more|extra|divided|cubed|cut|into|pieces|trimmed|rinsed|drained|cooked|uncooked|"
@@ -60,7 +62,11 @@ def parse_ingredient(line: str) -> Ingredient:
         text = text.replace(k, f" {v} ")
     text = re.sub(r"\s+", " ", text.replace("⁄", "/")).strip(" *-•·")
     raw, qty, unit = line, None, None
-    m = _QTY.match(text)
+    times = _TIMES.match(text)
+    m = None if times else _QTY.match(text)
+    if times:
+        qty, unit = int(times[1]) * (_number(times[2]) or 0), UNIT[times[3].lower()]
+        text = re.sub(r"^(cans?|tins?|packs?|packets?|jars?|bags?|tubs?)\b\s*", "", text[times.end():], flags=re.I)
     if m:
         lo, hi = _number(m[1]), _number(m[2]) if m[2] else None
         qty = (lo + hi) / 2 if lo is not None and hi is not None and hi > lo else lo
@@ -77,6 +83,7 @@ def parse_ingredient(line: str) -> Ingredient:
         elif rest_unit:
             unit, text = "fl oz", text[rest_unit.end():]
         else:
+            text = re.sub(r"^(small|medium|large)\s+(?=(heads?|cloves?|slices?|bunch(es)?|stalks?|cans?|handfuls?)\b)", "", text, flags=re.I)
             w = re.match(r"([A-Za-z]+)\.?(?=\s|$|/)\s*", text)
             if w:
                 token = w[1] if w[1] in ("T", "t") else w[1].lower()
