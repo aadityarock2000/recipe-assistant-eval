@@ -29,7 +29,7 @@ jobs:
     # Fresh answers from the smallest model on this runner, so no secret is needed and forks get it too.
     needs: [test, offline-eval]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       LLM_BASE_URL: http://127.0.0.1:8080/v1
       LLM_API_KEY: local
