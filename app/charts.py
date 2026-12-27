@@ -66,13 +66,18 @@ def tradeoff(setups: list[dict], pick: str, field: str, title: str, unit: str) -
     rows = sorted((s for s in setups if s["pass"]["rate"] is not None), key=lambda s: s[field])
     fig = go.Figure()
     top = max((s[field] for s in rows), default=1) or 1
-    for i, s in enumerate(rows):
+    label_y, floor = {}, -1.0  # stack labels from the bottom up so close points do not print over each other
+    for s in sorted(rows, key=lambda s: s["pass"]["rate"]):
+        floor = label_y[s["key"]] = max(s["pass"]["rate"], floor + 0.065)
+    for s in rows:
         p, x, color = s["pass"], s[field], c["accent"] if s["key"] == pick else c["other"]
         name = s["label"] + (" (pick)" if s["key"] == pick else "")
         fig.add_scatter(x=[x, x], y=[p["lo"], p["hi"]], mode="lines", line={"color": color, "width": 1.5}, opacity=0.5, hoverinfo="skip")
-        side = "left" if x > top / 2 else "right"
-        fig.add_scatter(x=[x], y=[p["rate"]], mode="markers+text", text=[name],
-                        textposition=f"{'top' if i % 2 else 'bottom'} {side}", textfont={"color": c["ink"], "size": 12},
+        near = [r[field] for r in rows if abs(r["pass"]["rate"] - p["rate"]) < 0.13]
+        left = x > top / 2
+        fig.add_annotation(x=min(near) if left else max(near), y=label_y[s["key"]], text=name, showarrow=False, xanchor="right" if left else "left",
+                           xshift=-10 if left else 10, font={"color": c["ink"], "size": 12})
+        fig.add_scatter(x=[x], y=[p["rate"]], mode="markers",
                         marker={"size": 12, "color": color, "line": {"color": c["surface"], "width": 2}},
                         hovertemplate=f"<b>{p['rate']:.0%}</b> at {x:.2f} {unit}<br>{name}<extra></extra>")
     _style(fig, c, 380, hovermode="closest", hoverdistance=24)

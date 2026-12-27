@@ -196,7 +196,7 @@ host is rebuilt, so the provider's own spending limit should be set too.
 
 ## 18. What reading the answers changed
 
-**The first full run** (2,800 answers) was thrown away after I read a sample of its answers next to their check results. Four problems came out,
+**The first full run** (2,800 answers) was thrown away after a sample of its answers was read next to their check results. Four problems came out,
 none of which a passing test suite had shown:
 
 | Problem | Effect | Fix |
@@ -223,7 +223,20 @@ After the first run, the index and test set were rebuilt and every answer was ge
 have the same wording as before. The checks were therefore changed after seeing results. Each fix is a rule about food or ids, applied to every setup alike, with
 a test, and not chosen for its effect on a comparison. Earlier runs remain in the Git history: the first at commit `09428a1`, the second at `9255fb9`.
 
+**Reading the third run** found two gaps in the word lists: crème fraîche and half-and-half were not treated as dairy, and cannellini beans were not
+treated as white beans. Both are fixed in the checks and the live app. Of 2,800 answers, one changed from pass to fail and none the other way, so nothing was
+rerun. The answers in the third run were still generated with the old dairy list. The test set stays as it was during the run, so question q120 (tuna and
+white beans) is labeled unanswerable although one recipe now fits it.
+
+**Error analysis status.** `data/eval/error_analysis.csv` codes 100 answers, 10 per setup and model, with one main cause each. The codes and notes are a
+machine-written draft (`coder` = "AI draft") and have not been reviewed by a person. Counts from it are a guide to what to fix, not a measured rate.
+
 ## Weak points to know before an interview
+
+- **"Does your judge agree that the full setup is best?"** Not on the 4B model. The uncorrected judge passes the plain LLM 52% of the time and the full
+  setup 35%. On the 1.7B model it agrees with the code checks (29% against 40%). The judge makes visible mistakes, but so might the narrow pass rule:
+  it does not see whether a dish is appealing or suits the meal. The human labels decide which is right, so this is the first thing to finish.
+- **"Did a person read those 100 answers?"** Not yet, unless the `coder` column says so. Review and correct the draft before quoting its counts.
 
 - **"Your questions are synthetic."** Yes. Differences between setups hold up better than absolute rates.
 - **"Your nutrition reference is your own code."** Yes, and reading answers exposed real faults in it (section 18). It is tested by hand on small cases, but it has not been compared with laboratory values

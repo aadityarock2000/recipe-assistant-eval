@@ -83,3 +83,14 @@ def test_empty_answer_fails(run):
 ])
 def test_reassurance_is_not_an_admission(caveat, admits):
     assert admits_gap(caveat) is admits
+
+
+def test_dairy_words_that_do_not_say_milk_or_cheese():
+    from recipe_rag.food_terms import diet_violations, has_ingredient, violations
+
+    for line in ["2 tbsp half-fat crème fraîche", "1/4 cup Half-and-half", "25g gruyère, grated"]:
+        assert violations([line], "dairy")
+        assert diet_violations([line], "vegan")
+        assert not diet_violations([line], "vegetarian")
+    assert not violations(["1 onion, cut in half", "1 cup coconut milk"], "dairy")
+    assert has_ingredient(["2 x 400g cans cannellini beans"], "white beans")

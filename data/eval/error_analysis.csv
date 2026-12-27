@@ -1,0 +1,101 @@
+qid,arm,model,passed_code_checks,code_failures,root_cause,note,coder
+q211,plain,qwen3-1.7b,False,target_missed;nutrition_misstated;silent_gap,implausible_or_duplicate,"Three options with the same ingredients under different names; protein claimed 20 g, computes to 10 g",AI draft
+q194,plain,qwen3-1.7b,False,time_exceeded;target_missed;nutrition_misstated,wrong_nutrition,"Protein claimed 25 g, computes to 11-13 g; one option takes 45 of 40 minutes; 1/4 cup garlic powder",AI draft
+q265,plain,qwen3-1.7b,False,no_answer,unparseable,Output could not be parsed,AI draft
+q047,plain,qwen3-1.7b,False,target_missed;nutrition_misstated,wrong_nutrition,"One chicken breast for four people: 30 g protein claimed, computes to 12-14 g",AI draft
+q251,plain,qwen3-1.7b,False,no_answer,unparseable,Output could not be parsed,AI draft
+q257,plain,qwen3-1.7b,False,time_exceeded;nutrition_misstated,admitted_misfit,25-minute skillet dishes for a 20-minute oven request; two options identical; says itself they do not suit an oven,AI draft
+q248,plain,qwen3-1.7b,False,target_missed;nutrition_misstated,wrong_nutrition,"Protein and calories far off (450 kcal claimed, 611 computed); caveat says no nuts although two options use nut butter",AI draft
+q213,plain,qwen3-1.7b,True,nutrition_misstated,wrong_nutrition,"Dishes fit; calories claimed 320-400, compute to about 190",AI draft
+q072,plain,qwen3-1.7b,True,nutrition_misstated,implausible_or_duplicate,1/2 cup cinnamon and 1/4 cup vanilla extract; lists vanilla and lemon juice as protein,AI draft
+q075,plain,qwen3-1.7b,True,nutrition_misstated,implausible_or_duplicate,"1/2 cup garlic in a stir-fry; every option claims exactly 20 g protein, computes to 27-30 g",AI draft
+q128,rag,qwen3-1.7b,False,time_exceeded;forbidden_ingredient;nutrition_misstated,false_claim,Says there are no animal products although dairy is listed; one option takes 35 of 30 minutes,AI draft
+q115,rag,qwen3-1.7b,False,time_exceeded;nutrition_misstated,admitted_misfit,Two of three options take 40 minutes against a 30-minute limit; the caveat says so,AI draft
+q218,rag,qwen3-1.7b,False,target_missed;nutrition_misstated,admitted_misfit,No option reaches 30 g protein; the caveat says so,AI draft
+q111,rag,qwen3-1.7b,True,,false_claim,"Limits met, but claims pressure cooker use that the recipes do not support",AI draft
+q024,rag,qwen3-1.7b,False,time_exceeded;missing_ingredient;forbidden_ingredient;nutrition_misstated,false_claim,Says the beefaroni has no dairy although it lists 2 cups of cheddar; two options far over time,AI draft
+q016,rag,qwen3-1.7b,False,time_exceeded;missing_ingredient;nutrition_misstated,false_claim,50-minute soup said to fit 45 minutes; caveat calls kale 'not allowed' although it was requested,AI draft
+q137,rag,qwen3-1.7b,False,time_exceeded;forbidden_ingredient;nutrition_misstated;silent_gap,false_claim,"Says 40- and 20-minute recipes are under 15 minutes, and that a recipe with butter has no dairy",AI draft
+q190,rag,qwen3-1.7b,False,forbidden_ingredient;nutrition_misstated;silent_gap,false_claim,Says all options use asparagus and avoid cilantro; one has no asparagus and one has coriander leaves,AI draft
+q124,rag,qwen3-1.7b,False,missing_ingredient;target_missed;nutrition_misstated;ungrounded,admitted_misfit,No option has basil and one has no chicken; excused by pointing at the protein,AI draft
+q279,rag,qwen3-1.7b,False,missing_ingredient;nutrition_misstated,admitted_misfit,One option uses none of the three ingredients; the caveat says so,AI draft
+q066,rag_usda,qwen3-1.7b,False,target_missed,false_claim,537 kcal said to be under 400; pancakes with 2 g protein called high-protein,AI draft
+q016,rag_usda,qwen3-1.7b,False,time_exceeded;missing_ingredient,false_claim,"50-, 60- and 105-minute recipes said to fit 45 minutes; one has neither sausage nor kale",AI draft
+q110,rag_usda,qwen3-1.7b,False,time_exceeded,admitted_misfit,"35-, 45- and 110-minute recipes for a 30-minute request; only one flagged",AI draft
+q122,rag_usda,qwen3-1.7b,False,time_exceeded;missing_ingredient,admitted_misfit,No option has both tofu and rice; one takes a day to marinate; says so,AI draft
+q086,rag_usda,qwen3-1.7b,False,time_exceeded;ungrounded,false_claim,"30-, 55- and 60-minute recipes said to fit 20 minutes; blender use not supported",AI draft
+q172,rag_usda,qwen3-1.7b,False,forbidden_ingredient;ungrounded;silent_gap,false_claim,Says all options avoid cilantro and use cabbage and carrot; neither is true,AI draft
+q014,rag_usda,qwen3-1.7b,False,time_exceeded;forbidden_ingredient;target_missed,admitted_misfit,Two options take 50 of 15 minutes and one contains meat; only the time is flagged,AI draft
+q225,rag_usda,qwen3-1.7b,False,time_exceeded;missing_ingredient,false_claim,105-minute recipe said to fit 30 minutes; no option has all three ingredients,AI draft
+q080,rag_usda,qwen3-1.7b,False,time_exceeded,false_claim,40-minute recipe said to meet a 30-minute request; its only lemon is lemon pepper,AI draft
+q040,rag_usda,qwen3-1.7b,False,time_exceeded;target_missed,false_claim,35-minute recipe said to be under 20 minutes; other options short of 20 g protein,AI draft
+q080,rag_rerank,qwen3-1.7b,True,ungrounded,misleading_caveat,Good options; the caveat says 'Lemon Garlic Salmon' has no lemon,AI draft
+q020,rag_rerank,qwen3-1.7b,False,time_exceeded;target_missed;nutrition_misstated;silent_gap,false_claim,35-minute recipe said to be within 30; pasta with 9 g protein called high-protein,AI draft
+q067,rag_rerank,qwen3-1.7b,True,ungrounded,misleading_caveat,Good options; the caveat discusses a recipe that was not offered,AI draft
+q075,rag_rerank,qwen3-1.7b,True,nutrition_misstated;ungrounded,misleading_caveat,Good options; the caveat says the shrimp fried rice has no rice,AI draft
+q049,rag_rerank,qwen3-1.7b,False,time_exceeded;forbidden_ingredient;nutrition_misstated,admitted_misfit,Cream-based recipes for a dairy-free request; says so for two and still offers them,AI draft
+q110,rag_rerank,qwen3-1.7b,False,time_exceeded;nutrition_misstated;ungrounded,false_claim,"'The total time is 45 minutes, which is under 30 minutes'",AI draft
+q090,rag_rerank,qwen3-1.7b,False,missing_ingredient;nutrition_misstated;ungrounded,admitted_misfit,No option uses yogurt; says so and still offers all three,AI draft
+q141,rag_rerank,qwen3-1.7b,False,time_exceeded;nutrition_misstated;silent_gap,false_claim,Protein sums invented ('totaling 120g'); one option takes 20 of 15 minutes,AI draft
+q023,rag_rerank,qwen3-1.7b,False,missing_ingredient;nutrition_misstated,admitted_misfit,"No option contains pasta, one says so; the caveat invents a '1 cup limit'",AI draft
+q231,rag_rerank,qwen3-1.7b,False,target_missed;nutrition_misstated;silent_gap,false_claim,"Says all options reach 20 g protein under 500 kcal; one computes to 702 kcal, two fall short on protein",AI draft
+q144,rag_full,qwen3-1.7b,True,,none,All limits met,AI draft
+q081,rag_full,qwen3-1.7b,False,target_missed;ungrounded,no_full_match,No recipe in the index meets the request; closest ones offered and the calorie miss is flagged,AI draft
+q015,rag_full,qwen3-1.7b,False,target_missed,false_claim,Two options with 4-5 g protein called high-protein; granola bars said to use a slow cooker,AI draft
+q135,rag_full,qwen3-1.7b,True,,unsuitable_dish,Side dishes with 4-6 g protein offered as a main course; caveat calls butter and Parmesan gluten,AI draft
+q231,rag_full,qwen3-1.7b,True,,none,All limits met,AI draft
+q143,rag_full,qwen3-1.7b,False,missing_ingredient;target_missed;ungrounded,false_claim,Says the first option uses spinach and fits; two others use only one ingredient; 7 g called high-protein,AI draft
+q239,rag_full,qwen3-1.7b,True,,none,All limits met,AI draft
+q104,rag_full,qwen3-1.7b,True,ungrounded,none,All limits met,AI draft
+q113,rag_full,qwen3-1.7b,True,ungrounded,none,All limits met,AI draft
+q075,rag_full,qwen3-1.7b,True,,misleading_caveat,Limits met; the caveat discusses a recipe that was not offered,AI draft
+q145,plain,qwen3-4b,False,target_missed;nutrition_misstated;silent_gap,wrong_nutrition,"Whole chicken stuffed in 60 minutes; 350 kcal claimed, computes to 803",AI draft
+q174,plain,qwen3-4b,True,,implausible_or_duplicate,"Two of three options have identical ingredients; 220 kcal claimed for the salad, computes to 518",AI draft
+q094,plain,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; 200 kcal claimed, computes to 415",AI draft
+q136,plain,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; protein claimed 15 g, computes to 9 g",AI draft
+q217,plain,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; quiche claimed 190 kcal, computes to 481",AI draft
+q125,plain,qwen3-4b,True,nutrition_misstated,implausible_or_duplicate,"Casserole and 'stuffed buns' have the same ingredients; 250 kcal claimed, computes to 521",AI draft
+q100,plain,qwen3-4b,False,missing_ingredient;nutrition_misstated;silent_gap,check_too_strict,Tomato sauce used for tomato; the check wants the food itself. Offers one plain pasta dish,AI draft
+q231,plain,qwen3-4b,False,target_missed;nutrition_misstated;silent_gap,wrong_nutrition,"25 g protein claimed, computes to 15 g, below the 20 g asked for",AI draft
+q197,plain,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; 350 kcal claimed, computes to 512",AI draft
+q075,plain,qwen3-4b,False,target_missed;nutrition_misstated;silent_gap,wrong_nutrition,"250 kcal claimed, computes to 661; same recipe offered twice",AI draft
+q210,rag,qwen3-4b,False,target_missed;nutrition_misstated,admitted_misfit,"Options called high-protein, while the caveat says none meets all criteria",AI draft
+q271,rag,qwen3-4b,False,time_exceeded;missing_ingredient;forbidden_ingredient;nutrition_misstated,false_claim,25-minute recipe said to fit 20 minutes; it has bacon bits but is called vegetarian; no option uses banana and egg together,AI draft
+q278,rag,qwen3-4b,False,time_exceeded;nutrition_misstated,admitted_misfit,One option takes 60 of 30 minutes and one has no pasta; says so,AI draft
+q128,rag,qwen3-4b,False,time_exceeded;nutrition_misstated,misleading_caveat,35-minute recipe for a 30-minute request; caveat says dairy makes the dishes not vegetarian,AI draft
+q083,rag,qwen3-4b,False,target_missed;nutrition_misstated;silent_gap,wrong_nutrition,"220 kcal claimed for Spam and eggs, computes to 756; no caveat",AI draft
+q166,rag,qwen3-4b,False,target_missed;nutrition_misstated,wrong_nutrition,"Protein claimed 15 g, computes to 27 g; calories claimed at half the computed value",AI draft
+q192,rag,qwen3-4b,False,time_exceeded;nutrition_misstated,admitted_misfit,All options take 20-30 of 15 minutes; the caveat says so,AI draft
+q101,rag,qwen3-4b,False,missing_ingredient;nutrition_misstated,admitted_misfit,No option uses chicken and yogurt together; one uses neither; says so,AI draft
+q011,rag,qwen3-4b,False,time_exceeded;nutrition_misstated,admitted_misfit,55- and 60-minute recipes for a 25-minute limit; says so and still offers them,AI draft
+q147,rag,qwen3-4b,False,time_exceeded;nutrition_misstated;silent_gap,false_claim,35-minute recipe said to be under 30 minutes; calories claimed at about half,AI draft
+q197,rag_usda,qwen3-4b,False,time_exceeded;missing_ingredient;forbidden_ingredient,admitted_misfit,"Three recipes with dairy for a dairy-free request, none with chicken, broccoli and rice; says so",AI draft
+q120,rag_usda,qwen3-4b,False,missing_ingredient;target_missed,admitted_misfit,First option is excellent; the second is tuna burgers without beans,AI draft
+q024,rag_usda,qwen3-4b,False,missing_ingredient;forbidden_ingredient,false_claim,Says the cheeseburger pasta has no dairy; it uses condensed cheese soup,AI draft
+q215,rag_usda,qwen3-4b,False,target_missed,admitted_misfit,No option reaches 30 g protein; says so,AI draft
+q176,rag_usda,qwen3-4b,False,time_exceeded;forbidden_ingredient;silent_gap,false_claim,"Says goat cheese, feta and yogurt are vegan; 35-minute recipe said to fit 25",AI draft
+q100,rag_usda,qwen3-4b,False,time_exceeded;silent_gap,false_claim,45-minute tart said to fit 30 minutes; the caveat drops another recipe for taking 45,AI draft
+q158,rag_usda,qwen3-4b,False,time_exceeded;target_missed;silent_gap,false_claim,"35-, 30- and 60-minute recipes said to be under 25 minutes",AI draft
+q089,rag_usda,qwen3-4b,False,time_exceeded;missing_ingredient;target_missed,false_claim,"'35 minutes, which fits the 25-minute requirement'; no option has pork or cabbage",AI draft
+q237,rag_usda,qwen3-4b,True,,false_claim,"Passes, but the pasta is said to use egg and has none",AI draft
+q126,rag_usda,qwen3-4b,True,,false_claim,"Limits met, but oven dishes said to suit a pressure cooker",AI draft
+q275,rag_rerank,qwen3-4b,False,time_exceeded,misleading_caveat,45-minute salad said to fit 30; caveat says none qualifies although two do,AI draft
+q013,rag_rerank,qwen3-4b,False,target_missed;nutrition_misstated;silent_gap,false_claim,"Calories claimed 300, compute to 466; one option has sausage instead of beef; 578 kcal said to be under 500",AI draft
+q148,rag_rerank,qwen3-4b,False,time_exceeded;forbidden_ingredient;nutrition_misstated,false_claim,"45-, 60- and 50-minute recipes said to be under 40; calls chicken stock and vinegar dairy, and misses the crème fraîche",AI draft
+q089,rag_rerank,qwen3-4b,False,time_exceeded;target_missed;nutrition_misstated;silent_gap,false_claim,60-minute recipes offered for a 25-minute request without a caveat; bacon dish called high-protein,AI draft
+q214,rag_rerank,qwen3-4b,False,time_exceeded;target_missed;nutrition_misstated,false_claim,Says there is corn in the salsa and the tortilla chips; one option over time,AI draft
+q163,rag_rerank,qwen3-4b,False,time_exceeded;forbidden_ingredient;nutrition_misstated,false_claim,Pasta salad with cheddar said to avoid dairy; one option over time,AI draft
+q219,rag_rerank,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; 160 kcal claimed, computes to 509",AI draft
+q128,rag_rerank,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; 300 kcal claimed, computes to 983",AI draft
+q159,rag_rerank,qwen3-4b,False,missing_ingredient;target_missed;nutrition_misstated;silent_gap,false_claim,Turkey thighs called ground turkey; two options have no beans; 10-hour recipe,AI draft
+q190,rag_rerank,qwen3-4b,True,nutrition_misstated,wrong_nutrition,"Fits; 250 kcal claimed, computes to 649; one option has no salmon",AI draft
+q221,rag_full,qwen3-4b,True,,none,All limits met,AI draft
+q026,rag_full,qwen3-4b,False,missing_ingredient;target_missed;ungrounded,no_full_match,No recipe in the index meets the request; says so. One option uses neither ingredient,AI draft
+q056,rag_full,qwen3-4b,True,,none,All limits met,AI draft
+q239,rag_full,qwen3-4b,True,,none,All limits met,AI draft
+q102,rag_full,qwen3-4b,True,,unsuitable_dish,"Passes the checks, but calls peanut noodles 'a type of rice dish' and counts rice crackers as rice",AI draft
+q130,rag_full,qwen3-4b,True,,none,All limits met,AI draft
+q271,rag_full,qwen3-4b,True,,none,Fits; the caveat needlessly doubts that the recipes are vegetarian,AI draft
+q010,rag_full,qwen3-4b,False,target_missed,no_full_match,Nothing in the index fits; closest options offered with the protein miss stated,AI draft
+q157,rag_full,qwen3-4b,True,,none,All limits met,AI draft
+q267,rag_full,qwen3-4b,True,,unsuitable_dish,Shortcake offered as breakfast; one option has peaches and no berries although the answer says so,AI draft

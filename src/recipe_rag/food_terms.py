@@ -7,6 +7,7 @@ from functools import lru_cache
 from .nutrition import tokens
 
 SYNONYMS = {
+    "white bean": ["cannellini", "great northern bean", "navy bean", "haricot bean"],
     "scallion": ["green onion", "spring onion"], "green onion": ["scallion", "spring onion"],
     "chickpea": ["garbanzo"], "cilantro": ["coriander leaves", "fresh coriander"], "eggplant": ["aubergine"],
     "zucchini": ["courgette"], "shrimp": ["prawn"], "bell pepper": ["capsicum", "red pepper", "green pepper"],
@@ -35,7 +36,8 @@ DAIRY_EGG = ("milk butter cream cheese yogurt yoghurt egg honey buttermilk ghee 
 GROUPS = {
     "nuts": "almond walnut pecan cashew pistachio hazelnut peanut macadamia nut".split(),
     "dairy": "milk butter cream cheese yogurt yoghurt buttermilk ghee paneer parmesan mozzarella cheddar feta ricotta "
-             "mascarpone gruyere brie whey".split(),
+             "mascarpone gruyere brie whey custard pecorino stilton gouda parmigiano".split()
+             + ["half-and-half", "half and half", "creme fraiche", "crème fraîche", "crème fraiche", "gruyère", "fromage frais"],
     # Ordinary soy sauce is brewed with wheat; tamari is the gluten-free kind.
     "gluten": "flour bread pasta spaghetti noodle breadcrumb couscous barley tortilla cracker macaroni penne "
               "linguine fettuccine lasagna seitan bulgur panko".split() + ["soy sauce", "beer", "orzo", "gnocchi", "wheat"],
@@ -117,7 +119,7 @@ def violations(ingredients: list[str], excluded: str) -> list[str]:
 def diet_violations(ingredients: list[str], diet: str | None) -> list[str]:
     if not diet:
         return []
-    banned = MEAT + (DAIRY_EGG if diet == "vegan" else [])
+    banned = MEAT + (DAIRY_EGG + GROUPS["dairy"] if diet == "vegan" else [])
     plant = re.compile(r"\b(vegan|vegetarian|veggie|vegetable|meatless|plant[- ]based|mock|imitation|tofu|soy|tempeh|seitan)\b", re.I)
     return [x for x in ingredients if not plant.search(x) and any(line_has(x, w) for w in banned)]
 
